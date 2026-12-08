@@ -371,7 +371,7 @@ function Screen({ name, alt, className, eager = false }: { name: string; alt: st
         <i />
         <i />
         <i />
-        <span>robotops.sensifai.com</span>
+        <span>sensios.sensifai.com</span>
       </div>
       <img
         src={`/landing/screens/${name}.webp`}

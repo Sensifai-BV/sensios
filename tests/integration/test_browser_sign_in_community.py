@@ -189,7 +189,7 @@ def test_hosted_mode_refuses_unsafe_configuration() -> None:
             login_oidc_endpoint="https://auth.sensifai.com",
             login_oidc_client_id="c",
             login_oidc_client_secret="s",
-            public_url="https://robotops.sensifai.com",
+            public_url="https://sensios.sensifai.com",
             gatekeeper_base_url="https://gatekeeper.sensifai.com",
             gatekeeper_api_key="smp_live_abcdefghijk",
             gatekeeper_webhook_secret="whsec_x",
