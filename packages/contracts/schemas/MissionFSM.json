@@ -1,0 +1,83 @@
+{
+  "states": [
+    "DRAFT",
+    "VALIDATING",
+    "REJECTED",
+    "PENDING_APPROVAL",
+    "APPROVED",
+    "QUEUED",
+    "RUNNING",
+    "PAUSE_REQUESTED",
+    "PAUSED",
+    "CANCEL_REQUESTED",
+    "CANCELLED",
+    "SUCCEEDED",
+    "FAILED",
+    "TIMED_OUT",
+    "OUTCOME_UNKNOWN",
+    "RECONCILIATION_REQUIRED"
+  ],
+  "transitions": {
+    "APPROVED": [
+      "CANCELLED",
+      "QUEUED"
+    ],
+    "CANCELLED": [],
+    "CANCEL_REQUESTED": [
+      "CANCELLED",
+      "FAILED",
+      "OUTCOME_UNKNOWN",
+      "SUCCEEDED"
+    ],
+    "DRAFT": [
+      "VALIDATING"
+    ],
+    "FAILED": [],
+    "OUTCOME_UNKNOWN": [
+      "RECONCILIATION_REQUIRED"
+    ],
+    "PAUSED": [
+      "CANCEL_REQUESTED",
+      "RUNNING"
+    ],
+    "PAUSE_REQUESTED": [
+      "CANCEL_REQUESTED",
+      "OUTCOME_UNKNOWN",
+      "PAUSED"
+    ],
+    "PENDING_APPROVAL": [
+      "APPROVED",
+      "REJECTED"
+    ],
+    "QUEUED": [
+      "CANCELLED",
+      "FAILED",
+      "OUTCOME_UNKNOWN",
+      "RUNNING"
+    ],
+    "RECONCILIATION_REQUIRED": [
+      "CANCELLED",
+      "FAILED",
+      "SUCCEEDED"
+    ],
+    "REJECTED": [],
+    "RUNNING": [
+      "CANCEL_REQUESTED",
+      "FAILED",
+      "OUTCOME_UNKNOWN",
+      "PAUSE_REQUESTED",
+      "SUCCEEDED",
+      "TIMED_OUT"
+    ],
+    "SUCCEEDED": [],
+    "TIMED_OUT": [
+      "FAILED",
+      "RECONCILIATION_REQUIRED"
+    ],
+    "VALIDATING": [
+      "APPROVED",
+      "PENDING_APPROVAL",
+      "REJECTED"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+Sensifai SensiOS (RobotOps) Community Edition
+Copyright 2026 Sensifai B.V.
+
+Candidate Apache-2.0 open-source core packages in this repository:
+- packages/contracts (robotops-contracts)
+- sdk/robotops-adapter-sdk (robotops-adapter-sdk)
+- services/control_api (robotops-control)
+- services/edge_gateway (robotops-edge)
+- services/telemetry_worker (robotops-telemetry-worker)
+- services/sim_runner (robotops-sim-runner)
+- adapters/ros2 (robotops-ros2)
+- adapters/ros1_noetic (robotops-ros1-bridge)
+- adapters/fleet (robotops-fleet-interop)
+- web (React/Vite SPA using custom MIT-clean components/affect/ and --aui-* tokens)
+
+Note: Repository stays private until formal legal/IP sign-off on open-source licensing (Apache-2.0),
+DCO/CLA contributor governance, and third-party dependency notices (see docs/legal/).
+
+Proprietary SensiOS Enterprise extensions (4-eyes approval, SAML/SCIM, Gatekeeper billing
+sync, Ed25519 offline licenses, Enterprise self-host tooling/Helm charts) live in the
+separate private repository Sensifai-BV/sensios-enterprise and bind solely through the
+optional `robotops.plugins` Python entry-point SPI.

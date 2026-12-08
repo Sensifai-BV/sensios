@@ -1,0 +1,134 @@
+{
+  "$defs": {
+    "MissionState": {
+      "description": "Exact 16-state Mission FSM per 13-architecture-alternatives-contracts-and-stack.md \u00a74.2.",
+      "enum": [
+        "DRAFT",
+        "VALIDATING",
+        "REJECTED",
+        "PENDING_APPROVAL",
+        "APPROVED",
+        "QUEUED",
+        "RUNNING",
+        "PAUSE_REQUESTED",
+        "PAUSED",
+        "CANCEL_REQUESTED",
+        "CANCELLED",
+        "SUCCEEDED",
+        "FAILED",
+        "TIMED_OUT",
+        "OUTCOME_UNKNOWN",
+        "RECONCILIATION_REQUIRED"
+      ],
+      "title": "MissionState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "audit_hash_tail": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Audit Hash Tail",
+      "type": "string"
+    },
+    "failure_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Reason"
+    },
+    "fencing_token": {
+      "minimum": 1,
+      "title": "Fencing Token",
+      "type": "integer"
+    },
+    "mcap_artifact_uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mcap Artifact Uri"
+    },
+    "mcap_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mcap Sha256"
+    },
+    "mission_id": {
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "observed_pose": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Observed Pose"
+    },
+    "postcondition_verified": {
+      "title": "Postcondition Verified",
+      "type": "boolean"
+    },
+    "reconciled_after_token": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reconciled After Token"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "step_id": {
+      "title": "Step Id",
+      "type": "string"
+    },
+    "terminal_state": {
+      "$ref": "#/$defs/MissionState"
+    }
+  },
+  "required": [
+    "mission_id",
+    "step_id",
+    "terminal_state",
+    "fencing_token",
+    "postcondition_verified",
+    "audit_hash_tail",
+    "recorded_at"
+  ],
+  "title": "EvidenceBundle",
+  "type": "object"
+}

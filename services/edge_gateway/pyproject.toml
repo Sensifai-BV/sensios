@@ -1,0 +1,23 @@
+[project]
+name = "robotops-edge"
+version = "1.0.0rc1"
+description = "Sensifai RobotOps Unified Zone 2 Edge Gateway Core (mTLS, SQLite WAL, Lease Fence, Supervisor — Apache-2.0)"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.13,<3.15"
+dependencies = [
+  "robotops-contracts",
+  "robotops-adapter-sdk",
+  "cryptography>=50.0.0,<51",
+  "httpx>=0.28.1,<0.29",
+  "pydantic>=2.12.0,<3",
+]
+
+[project.scripts]
+robotops-edge = "robotops_edge.main:cli"
+
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/robotops_edge"]

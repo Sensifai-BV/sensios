@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "MiddlewareKind": {
+      "description": "Supported adapter middleware profiles (Kilted STS excluded from Enterprise LTS).",
+      "enum": [
+        "ros2_lyrical",
+        "ros2_jazzy",
+        "ros2_humble",
+        "ros1_noetic",
+        "vda5050_v3",
+        "iso21423",
+        "open_rmf"
+      ],
+      "title": "MiddlewareKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "active_correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Active Correlation Id"
+    },
+    "active_health_ping_ok": {
+      "title": "Active Health Ping Ok",
+      "type": "boolean"
+    },
+    "adapter_id": {
+      "title": "Adapter Id",
+      "type": "string"
+    },
+    "adapter_version": {
+      "title": "Adapter Version",
+      "type": "string"
+    },
+    "capabilities": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "estop_asserted": {
+      "default": "false",
+      "enum": [
+        "true",
+        "false",
+        "unknown"
+      ],
+      "title": "Estop Asserted",
+      "type": "string"
+    },
+    "freshness_ms": {
+      "minimum": 0,
+      "title": "Freshness Ms",
+      "type": "integer"
+    },
+    "middleware": {
+      "$ref": "#/$defs/MiddlewareKind"
+    },
+    "pose": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pose"
+    },
+    "ros_ok": {
+      "title": "Ros Ok",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "adapter_id",
+    "adapter_version",
+    "middleware",
+    "ros_ok",
+    "active_health_ping_ok",
+    "freshness_ms"
+  ],
+  "title": "AdapterHealthResponse",
+  "type": "object"
+}

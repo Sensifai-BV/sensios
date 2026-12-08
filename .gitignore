@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Node / Web
+web/node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/
+
+# Secrets & local state
+.env
+.env.*
+!.env.example
+*.key
+*.crt
+*.pem
+*.lic.jws
+*.db
+*.db-wal
+*.db-shm
+.robot_calibration.json
+
+# Permanent internal information hygiene exclusions
+docs/planning/
+**/docs/planning/
+*chat-history*
+*reading-notes*
+*original-research*
+*source-register*
+*execution-manifest*
+*agent-report*
+*internal-research*
+*private-notes*
+*competitor-intelligence*
+*evidence-ledger*
+sensios-internal-archive/
+sensios-launch/
+*.p12
+*.pfx

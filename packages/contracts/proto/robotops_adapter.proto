@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package sensifai.robotops.adapter.v1;
+
+// Mirrors canonical RobotOps JSON Schema contracts across Zone 2 <-> isolated adapters.
+
+enum MissionState {
+  MISSION_STATE_UNSPECIFIED = 0;
+  DRAFT = 1;
+  VALIDATING = 2;
+  REJECTED = 3;
+  PENDING_APPROVAL = 4;
+  APPROVED = 5;
+  QUEUED = 6;
+  RUNNING = 7;
+  PAUSE_REQUESTED = 8;
+  PAUSED = 9;
+  CANCEL_REQUESTED = 10;
+  CANCELLED = 11;
+  SUCCEEDED = 12;
+  FAILED = 13;
+  TIMED_OUT = 14;
+  OUTCOME_UNKNOWN = 15;
+  RECONCILIATION_REQUIRED = 16;
+}
+
+message HealthProbeRequest {}
+
+message HealthProbeResponse {
+  string adapter_id = 1;
+  string adapter_version = 2;
+  string middleware = 3;
+  bool ros_ok = 4;
+  bool active_health_ping_ok = 5;
+  int64 freshness_ms = 6;
+  string estop_asserted = 7;
+  repeated double pose = 8;
+  string active_correlation_id = 9;
+  repeated string capabilities = 10;
+}
+
+message ExecuteStepRequest {
+  string mission_id = 1;
+  string step_id = 2;
+  string step_correlation_id = 3;
+  int64 fencing_token = 4;
+  string robot_id = 5;
+  string org_id = 6;
+  string workspace_id = 7;
+  string site_id = 8;
+  string capability_id = 9;
+  bool idempotent = 10;
+  string params_json = 11;
+  double timeout_s = 12;
+  int64 max_stale_ms = 13;
+  string clock_source = 14;
+  string mux_cmd_topic = 15;
+  string approval_digest_sha256 = 16;
+}
+
+message StepStatusRequest {
+  string step_correlation_id = 1;
+}
+
+message StepStatusResponse {
+  string step_correlation_id = 1;
+  MissionState state = 2;
+  string message = 3;
+  repeated double pose = 4;
+  bool postcondition_met = 5;
+  string evidence_json = 6;
+}
+
+message CancelStepRequest {
+  string step_correlation_id = 1;
+}
+
+message CancelStepResponse {
+  string step_correlation_id = 1;
+  bool cancelled = 2;
+  MissionState terminal_state = 3;
+  string message = 4;
+}
+
+service RobotAdapterService {
+  rpc HealthProbe(HealthProbeRequest) returns (HealthProbeResponse);
+  rpc ExecuteStep(ExecuteStepRequest) returns (StepStatusResponse);
+  rpc GetStepStatus(StepStatusRequest) returns (StepStatusResponse);
+  rpc CancelStep(CancelStepRequest) returns (CancelStepResponse);
+}

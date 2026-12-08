@@ -1,0 +1,18 @@
+[project]
+name = "robotops-fleet-interop"
+version = "1.0.0rc1"
+description = "VDA 5050 v3.0.0, ISO 21423:2026, and Open-RMF interoperability adapters (non-safety)"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.13,<3.15"
+dependencies = [
+  "robotops-contracts",
+  "robotops-adapter-sdk",
+  "pydantic>=2.12.0,<3",
+]
+
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/robotops_fleet"]

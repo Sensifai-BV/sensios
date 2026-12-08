@@ -1,0 +1,455 @@
+{
+  "$defs": {
+    "CapabilityDescriptor": {
+      "additionalProperties": false,
+      "description": "Versioned canonical capability with typed schema, explicit idempotency, and freshness SLA.",
+      "properties": {
+        "cancellation_supported": {
+          "default": true,
+          "title": "Cancellation Supported",
+          "type": "boolean"
+        },
+        "capability_id": {
+          "description": "Canonical name@semver identifier",
+          "title": "Capability Id",
+          "type": "string"
+        },
+        "clock_source": {
+          "$ref": "#/$defs/ClockSource",
+          "default": "wall"
+        },
+        "idempotent": {
+          "title": "Idempotent",
+          "type": "boolean"
+        },
+        "input_schema": {
+          "additionalProperties": true,
+          "title": "Input Schema",
+          "type": "object"
+        },
+        "max_stale_ms": {
+          "default": 1000,
+          "maximum": 60000,
+          "minimum": 50,
+          "title": "Max Stale Ms",
+          "type": "integer"
+        },
+        "native_ros_binding": {
+          "$ref": "#/$defs/NativeROSBinding"
+        },
+        "output_schema": {
+          "additionalProperties": true,
+          "title": "Output Schema",
+          "type": "object"
+        },
+        "postconditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Postconditions",
+          "type": "array"
+        },
+        "preconditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Preconditions",
+          "type": "array"
+        },
+        "required_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Evidence",
+          "type": "array"
+        },
+        "risk_class": {
+          "$ref": "#/$defs/RiskClass"
+        },
+        "status": {
+          "$ref": "#/$defs/CapabilityStatus",
+          "default": "UNAVAILABLE"
+        },
+        "supported_modes": {
+          "items": {
+            "$ref": "#/$defs/CapabilityMode"
+          },
+          "minItems": 1,
+          "title": "Supported Modes",
+          "type": "array"
+        },
+        "timeout_s": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 86400.0,
+          "title": "Timeout S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "capability_id",
+        "supported_modes",
+        "risk_class",
+        "idempotent",
+        "timeout_s",
+        "native_ros_binding"
+      ],
+      "title": "CapabilityDescriptor",
+      "type": "object"
+    },
+    "CapabilityMode": {
+      "enum": [
+        "observe",
+        "simulate",
+        "command",
+        "mission"
+      ],
+      "title": "CapabilityMode",
+      "type": "string"
+    },
+    "CapabilityStatus": {
+      "enum": [
+        "AVAILABLE",
+        "DEGRADED",
+        "UNAVAILABLE"
+      ],
+      "title": "CapabilityStatus",
+      "type": "string"
+    },
+    "ClockSource": {
+      "enum": [
+        "wall",
+        "ros_clock"
+      ],
+      "title": "ClockSource",
+      "type": "string"
+    },
+    "ConnectionState": {
+      "description": "Live edge/robot connectivity state.",
+      "enum": [
+        "online",
+        "degraded",
+        "offline",
+        "stale"
+      ],
+      "title": "ConnectionState",
+      "type": "string"
+    },
+    "MiddlewareKind": {
+      "description": "Supported adapter middleware profiles (Kilted STS excluded from Enterprise LTS).",
+      "enum": [
+        "ros2_lyrical",
+        "ros2_jazzy",
+        "ros2_humble",
+        "ros1_noetic",
+        "vda5050_v3",
+        "iso21423",
+        "open_rmf"
+      ],
+      "title": "MiddlewareKind",
+      "type": "string"
+    },
+    "NativeROSBinding": {
+      "additionalProperties": false,
+      "description": "Allowlisted underlying ROS / fleet interface; raw wildcard topic publishing is prohibited.",
+      "properties": {
+        "health_ping_service": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Health Ping Service",
+          "type": "string"
+        },
+        "interface_kind": {
+          "enum": [
+            "ros2_action",
+            "ros2_service",
+            "ros1_actionlib",
+            "ros1_skill_topic",
+            "vda5050_order"
+          ],
+          "title": "Interface Kind",
+          "type": "string"
+        },
+        "required_topics": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Topics",
+          "type": "array"
+        },
+        "safety_override_note": {
+          "default": "",
+          "maxLength": 512,
+          "title": "Safety Override Note",
+          "type": "string"
+        },
+        "target_name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Target Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "interface_kind",
+        "target_name",
+        "health_ping_service"
+      ],
+      "title": "NativeROSBinding",
+      "type": "object"
+    },
+    "OperationalEnvelope": {
+      "additionalProperties": false,
+      "description": "Physical safety & mux bounds enforced deterministically before actuation dispatch.",
+      "properties": {
+        "allowed_zones": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Allowed Zones",
+          "type": "array"
+        },
+        "max_angular_rps": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 6.2832,
+          "title": "Max Angular Rps",
+          "type": "number"
+        },
+        "max_linear_mps": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 5.0,
+          "title": "Max Linear Mps",
+          "type": "number"
+        },
+        "max_payload_kg": {
+          "default": 0.0,
+          "maximum": 2000.0,
+          "minimum": 0.0,
+          "title": "Max Payload Kg",
+          "type": "number"
+        },
+        "mux_cmd_topic": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mux Cmd Topic"
+        },
+        "uses_sim_clock": {
+          "default": false,
+          "title": "Uses Sim Clock",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "max_linear_mps",
+        "max_angular_rps"
+      ],
+      "title": "OperationalEnvelope",
+      "type": "object"
+    },
+    "RiskClass": {
+      "enum": [
+        "read",
+        "low_motion",
+        "high_risk_actuation",
+        "destructive"
+      ],
+      "title": "RiskClass",
+      "type": "string"
+    },
+    "VendorMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "firmware": {
+          "default": "unknown",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Firmware",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "oem": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Oem",
+          "type": "string"
+        },
+        "serial": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Serial",
+          "type": "string"
+        }
+      },
+      "required": [
+        "oem",
+        "model",
+        "serial"
+      ],
+      "title": "VendorMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Authoritative platform representation of a registered robot bound to an Org/Site/Gateway.",
+  "properties": {
+    "active_health_ping_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Active Health Ping At"
+    },
+    "active_health_ping_ok": {
+      "default": false,
+      "title": "Active Health Ping Ok",
+      "type": "boolean"
+    },
+    "adapter_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Adapter Id",
+      "type": "string"
+    },
+    "adapter_version": {
+      "title": "Adapter Version",
+      "type": "string"
+    },
+    "allow_ephemeral_domain_override": {
+      "default": false,
+      "title": "Allow Ephemeral Domain Override",
+      "type": "boolean"
+    },
+    "capabilities": {
+      "items": {
+        "$ref": "#/$defs/CapabilityDescriptor"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "connection_state": {
+      "$ref": "#/$defs/ConnectionState",
+      "default": "offline"
+    },
+    "contract_version": {
+      "default": "robotops.canonical/1.0.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "estop_asserted": {
+      "default": "unknown",
+      "enum": [
+        "true",
+        "false",
+        "unknown"
+      ],
+      "title": "Estop Asserted",
+      "type": "string"
+    },
+    "fleet_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Fleet Id",
+      "type": "string"
+    },
+    "gateway_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Gateway Id",
+      "type": "string"
+    },
+    "middleware": {
+      "$ref": "#/$defs/MiddlewareKind"
+    },
+    "operational_envelope": {
+      "$ref": "#/$defs/OperationalEnvelope"
+    },
+    "org_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Org Id",
+      "type": "string"
+    },
+    "provenance_timestamp": {
+      "format": "date-time",
+      "title": "Provenance Timestamp",
+      "type": "string"
+    },
+    "robot_id": {
+      "maxLength": 128,
+      "minLength": 3,
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "ros_domain_id": {
+      "anyOf": [
+        {
+          "maximum": 232,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ros Domain Id"
+    },
+    "site_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Site Id",
+      "type": "string"
+    },
+    "telemetry_freshness_ms": {
+      "minimum": 0,
+      "title": "Telemetry Freshness Ms",
+      "type": "integer"
+    },
+    "vendor_metadata": {
+      "$ref": "#/$defs/VendorMetadata"
+    },
+    "workspace_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "robot_id",
+    "org_id",
+    "workspace_id",
+    "site_id",
+    "fleet_id",
+    "gateway_id",
+    "adapter_id",
+    "adapter_version",
+    "middleware",
+    "vendor_metadata",
+    "telemetry_freshness_ms",
+    "operational_envelope",
+    "provenance_timestamp"
+  ],
+  "title": "CanonicalRobot",
+  "type": "object"
+}

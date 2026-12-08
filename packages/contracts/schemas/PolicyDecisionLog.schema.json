@@ -1,0 +1,224 @@
+{
+  "$defs": {
+    "PolicyActionRef": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "risk_class": {
+          "$ref": "#/$defs/RiskClass"
+        }
+      },
+      "required": [
+        "capability",
+        "mode",
+        "risk_class"
+      ],
+      "title": "PolicyActionRef",
+      "type": "object"
+    },
+    "PolicyChecksSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "approval": {
+          "enum": [
+            "VERIFIED",
+            "NOT_REQUIRED",
+            "DENIED",
+            "PENDING"
+          ],
+          "title": "Approval",
+          "type": "string"
+        },
+        "envelope": {
+          "enum": [
+            "ALLOW",
+            "DENY"
+          ],
+          "title": "Envelope",
+          "type": "string"
+        },
+        "rbac": {
+          "enum": [
+            "ALLOW",
+            "DENY"
+          ],
+          "title": "Rbac",
+          "type": "string"
+        },
+        "sensor_freshness_ms": {
+          "title": "Sensor Freshness Ms",
+          "type": "integer"
+        },
+        "tenant_isolation": {
+          "enum": [
+            "ALLOW",
+            "DENY"
+          ],
+          "title": "Tenant Isolation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rbac",
+        "tenant_isolation",
+        "sensor_freshness_ms",
+        "envelope",
+        "approval"
+      ],
+      "title": "PolicyChecksSnapshot",
+      "type": "object"
+    },
+    "PrincipalContext": {
+      "additionalProperties": false,
+      "properties": {
+        "delegated_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delegated User Id"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "role_scope": {
+          "title": "Role Scope",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "human",
+            "service_account",
+            "ai_agent"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "role_scope"
+      ],
+      "title": "PrincipalContext",
+      "type": "object"
+    },
+    "RiskClass": {
+      "enum": [
+        "read",
+        "low_motion",
+        "high_risk_actuation",
+        "destructive"
+      ],
+      "title": "RiskClass",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Tamper-evident hash-chained authorization & safety check record (15 \u00a73.3).",
+  "properties": {
+    "action": {
+      "$ref": "#/$defs/PolicyActionRef"
+    },
+    "approval_digest_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approval Digest Sha256"
+    },
+    "checks": {
+      "$ref": "#/$defs/PolicyChecksSnapshot"
+    },
+    "decision": {
+      "enum": [
+        "ALLOW",
+        "DENY"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "entry_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Entry Sha256",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "org_id": {
+      "title": "Org Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "prev_audit_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Prev Audit Sha256",
+      "type": "string"
+    },
+    "principal": {
+      "$ref": "#/$defs/PrincipalContext"
+    },
+    "robot_id": {
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "site_id": {
+      "title": "Site Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision_id",
+    "occurred_at",
+    "trace_id",
+    "org_id",
+    "workspace_id",
+    "site_id",
+    "robot_id",
+    "principal",
+    "action",
+    "policy_version",
+    "checks",
+    "decision",
+    "prev_audit_sha256",
+    "entry_sha256"
+  ],
+  "title": "PolicyDecisionLog",
+  "type": "object"
+}

@@ -1,0 +1,17 @@
+name: Documentation Accuracy Issue
+description: Report a broken link, outdated CLI flag, or status overclaim in SensiOS docs
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: doc_path
+    attributes:
+      label: Documentation file path
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Inaccuracy or missing operational guidance
+    validations:
+      required: true

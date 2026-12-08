@@ -1,0 +1,112 @@
+name: sensifai-robotops-community
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${ROBOTOPS_PG_ADMIN_PASSWORD:-postgres}
+      POSTGRES_DB: robotops
+    ports:
+      - "127.0.0.1:${ROBOTOPS_PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d robotops"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.control
+    command:
+      - sh
+      - -c
+      - |
+        cd /app && alembic upgrade head && python -c "import os, psycopg; from psycopg import sql; pw = os.environ.get('ROBOTOPS_APP_DB_PASSWORD', ''); pw and psycopg.connect(os.environ['ROBOTOPS_DATABASE_ADMIN_URL'].replace('+psycopg', ''), autocommit=True).execute(sql.SQL('ALTER ROLE robotops_app WITH PASSWORD {}').format(sql.Literal(pw)))"
+    environment:
+      ROBOTOPS_DATABASE_ADMIN_URL: postgresql+psycopg://postgres:${ROBOTOPS_PG_ADMIN_PASSWORD:-postgres}@postgres:5432/robotops
+      ROBOTOPS_APP_DB_PASSWORD: ${ROBOTOPS_APP_DB_PASSWORD:-robotops_app_dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-s3", "-s3.port=8333", "-dir=/data"]
+    ports:
+      - "127.0.0.1:${ROBOTOPS_S3_PORT:-8333}:8333"
+    volumes:
+      - s3data:/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--http-port=8080", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${ROBOTOPS_KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${ROBOTOPS_KC_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://127.0.0.1:${ROBOTOPS_KC_PORT:-8180}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${ROBOTOPS_KC_PORT:-8180}:8080"
+    volumes:
+      - ../keycloak-realm.json:/opt/keycloak/data/import/robotops-realm.json:ro
+
+  control_api:
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.control
+    environment:
+      ROBOTOPS_EDITION: community
+      ROBOTOPS_ENVIRONMENT: ${ROBOTOPS_ENVIRONMENT:-staging}
+      ROBOTOPS_DATABASE_URL: ${ROBOTOPS_DATABASE_URL:-postgresql+psycopg://robotops_app:${ROBOTOPS_APP_DB_PASSWORD:-robotops_app_dev}@postgres:5432/robotops}
+      ROBOTOPS_DATABASE_ADMIN_URL: ${ROBOTOPS_DATABASE_ADMIN_URL:-postgresql+psycopg://postgres:${ROBOTOPS_PG_ADMIN_PASSWORD:-postgres}@postgres:5432/robotops}
+      ROBOTOPS_STRICT_RUNTIME_ROLE_CHECK: ${ROBOTOPS_STRICT_RUNTIME_ROLE_CHECK:-true}
+      ROBOTOPS_USE_IN_MEMORY_REPOS: ${ROBOTOPS_USE_IN_MEMORY_REPOS:-false}
+      ROBOTOPS_ALLOW_INSECURE_LOCAL_DEV_TOKENS: ${ROBOTOPS_ALLOW_INSECURE_LOCAL_DEV_TOKENS:-false}
+      ROBOTOPS_TELEMETRY_ENDPOINT: ${ROBOTOPS_TELEMETRY_ENDPOINT:-http://seaweedfs:8333}
+      ROBOTOPS_TELEMETRY_BUCKET: ${ROBOTOPS_TELEMETRY_BUCKET:-robotops-telemetry}
+      ROBOTOPS_OIDC_ISSUER: ${ROBOTOPS_OIDC_ISSUER:-http://127.0.0.1:${ROBOTOPS_KC_PORT:-8180}/realms/robotops}
+      ROBOTOPS_OIDC_JWKS_URL: ${ROBOTOPS_OIDC_JWKS_URL:-http://keycloak:8080/realms/robotops/protocol/openid-connect/certs}
+      ROBOTOPS_OIDC_AUDIENCE: ${ROBOTOPS_OIDC_AUDIENCE:-robotops-api}
+      ROBOTOPS_OIDC_REQUIRED_RESOURCE: ${ROBOTOPS_OIDC_REQUIRED_RESOURCE:-}
+      ROBOTOPS_ROS_DOMAIN_ID: ${ROBOTOPS_ROS_DOMAIN_ID:-42}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${ROBOTOPS_API_PORT:-8000}:8000"
+    volumes:
+      - telemetry_spool:/var/lib/robotops/telemetry
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.web
+    depends_on:
+      control_api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ROBOTOPS_WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  s3data:
+  telemetry_spool:

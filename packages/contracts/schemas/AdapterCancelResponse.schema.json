@@ -1,0 +1,60 @@
+{
+  "$defs": {
+    "MissionState": {
+      "description": "Exact 16-state Mission FSM per 13-architecture-alternatives-contracts-and-stack.md \u00a74.2.",
+      "enum": [
+        "DRAFT",
+        "VALIDATING",
+        "REJECTED",
+        "PENDING_APPROVAL",
+        "APPROVED",
+        "QUEUED",
+        "RUNNING",
+        "PAUSE_REQUESTED",
+        "PAUSED",
+        "CANCEL_REQUESTED",
+        "CANCELLED",
+        "SUCCEEDED",
+        "FAILED",
+        "TIMED_OUT",
+        "OUTCOME_UNKNOWN",
+        "RECONCILIATION_REQUIRED"
+      ],
+      "title": "MissionState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cancelled": {
+      "title": "Cancelled",
+      "type": "boolean"
+    },
+    "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+    },
+    "step_correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Step Correlation Id"
+    },
+    "terminal_state": {
+      "$ref": "#/$defs/MissionState"
+    }
+  },
+  "required": [
+    "cancelled",
+    "terminal_state"
+  ],
+  "title": "AdapterCancelResponse",
+  "type": "object"
+}

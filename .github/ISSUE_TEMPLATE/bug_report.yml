@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report reproducible unexpected behavior in SensiOS Community Core
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: component
+    attributes:
+      label: Affected component & version
+      description: Specify service/adapter/UI version (e.g. 1.0.0-rc.1) and ROS distribution if applicable.
+      placeholder: "control_api / edge_gateway / ros2 lyrical / ros1 noetic / web"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include redacted logs and exact commands run. Never paste tokens, passwords, or private facility maps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs observed behavior
+    validations:
+      required: true

@@ -1,0 +1,5 @@
+FROM ros:noetic-ros-base
+ENV ROBOTOPS_LISTEN_HOST=0.0.0.0 ROBOTOPS_LISTEN_PORT=19111
+WORKDIR /opt/robotops_ros1
+COPY adapters/ros1_noetic/worker_ros1.py /opt/robotops_ros1/worker_ros1.py
+ENTRYPOINT ["/bin/bash", "-lc", "source /opt/ros/noetic/setup.bash && python3 /opt/robotops_ros1/worker_ros1.py"]

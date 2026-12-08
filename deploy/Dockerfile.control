@@ -1,0 +1,51 @@
+# syntax=docker/dockerfile:1
+FROM python:3.13-alpine AS builder
+
+WORKDIR /build
+RUN apk add --no-cache gcc musl-dev libffi-dev
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY deploy/requirements.community.txt /build/requirements.community.txt
+RUN pip install --no-cache-dir --upgrade pip hatchling && \
+    pip install --no-cache-dir -r /build/requirements.community.txt
+
+COPY packages/contracts /build/packages/contracts
+COPY sdk/robotops-adapter-sdk /build/sdk/robotops-adapter-sdk
+COPY services/edge_gateway /build/services/edge_gateway
+COPY services/telemetry_worker /build/services/telemetry_worker
+COPY services/sim_runner /build/services/sim_runner
+COPY services/control_api /build/services/control_api
+
+RUN pip install --no-cache-dir --no-deps --no-build-isolation \
+    /build/packages/contracts \
+    /build/sdk/robotops-adapter-sdk \
+    /build/services/edge_gateway \
+    /build/services/telemetry_worker \
+    /build/services/sim_runner \
+    /build/services/control_api
+
+FROM python:3.13-alpine AS runtime
+
+WORKDIR /app
+RUN addgroup -S robotops && adduser -S -u 10001 -G robotops robotops && \
+    mkdir -p /var/lib/robotops/telemetry && \
+    chown -R robotops:robotops /var/lib/robotops
+
+COPY --from=builder /opt/venv /opt/venv
+COPY services/control_api/alembic.ini /app/alembic.ini
+COPY services/control_api/src/robotops/infrastructure/migrations /app/migrations
+RUN rm -rf /opt/venv/lib/python3.13/site-packages/pip* \
+           /usr/local/lib/python3.13/site-packages/pip* \
+           /usr/local/lib/python3.13/ensurepip && \
+    sed -i 's|script_location = src/robotops/infrastructure/migrations|script_location = /app/migrations|; /^prepend_sys_path/d' /app/alembic.ini
+
+ENV PATH="/opt/venv/bin:$PATH" \
+    ROBOTOPS_EDITION="community" \
+    ROBOTOPS_TELEMETRY_SPOOL_DIR="/var/lib/robotops/telemetry" \
+    PYTHONUNBUFFERED="1"
+
+USER 10001
+EXPOSE 8000
+CMD ["robotops", "serve", "--host", "0.0.0.0", "--port", "8000"]

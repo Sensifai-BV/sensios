@@ -1,0 +1,5 @@
+FROM ros:jazzy-ros-base
+ENV ROBOTOPS_ROS_DISTRO=jazzy ROBOTOPS_LISTEN_HOST=0.0.0.0 ROBOTOPS_LISTEN_PORT=19220
+WORKDIR /opt/robotops_ros2
+COPY adapters/ros2/src/robotops_ros2 /opt/robotops_ros2/robotops_ros2
+ENTRYPOINT ["/bin/bash", "-lc", "source /opt/ros/jazzy/setup.bash && python3 /opt/robotops_ros2/robotops_ros2/worker_ros2.py"]

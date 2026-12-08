@@ -1,0 +1,184 @@
+{
+  "$defs": {
+    "CapabilityMode": {
+      "enum": [
+        "observe",
+        "simulate",
+        "command",
+        "mission"
+      ],
+      "title": "CapabilityMode",
+      "type": "string"
+    },
+    "CapabilityStatus": {
+      "enum": [
+        "AVAILABLE",
+        "DEGRADED",
+        "UNAVAILABLE"
+      ],
+      "title": "CapabilityStatus",
+      "type": "string"
+    },
+    "ClockSource": {
+      "enum": [
+        "wall",
+        "ros_clock"
+      ],
+      "title": "ClockSource",
+      "type": "string"
+    },
+    "NativeROSBinding": {
+      "additionalProperties": false,
+      "description": "Allowlisted underlying ROS / fleet interface; raw wildcard topic publishing is prohibited.",
+      "properties": {
+        "health_ping_service": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Health Ping Service",
+          "type": "string"
+        },
+        "interface_kind": {
+          "enum": [
+            "ros2_action",
+            "ros2_service",
+            "ros1_actionlib",
+            "ros1_skill_topic",
+            "vda5050_order"
+          ],
+          "title": "Interface Kind",
+          "type": "string"
+        },
+        "required_topics": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Topics",
+          "type": "array"
+        },
+        "safety_override_note": {
+          "default": "",
+          "maxLength": 512,
+          "title": "Safety Override Note",
+          "type": "string"
+        },
+        "target_name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Target Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "interface_kind",
+        "target_name",
+        "health_ping_service"
+      ],
+      "title": "NativeROSBinding",
+      "type": "object"
+    },
+    "RiskClass": {
+      "enum": [
+        "read",
+        "low_motion",
+        "high_risk_actuation",
+        "destructive"
+      ],
+      "title": "RiskClass",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Versioned canonical capability with typed schema, explicit idempotency, and freshness SLA.",
+  "properties": {
+    "cancellation_supported": {
+      "default": true,
+      "title": "Cancellation Supported",
+      "type": "boolean"
+    },
+    "capability_id": {
+      "description": "Canonical name@semver identifier",
+      "title": "Capability Id",
+      "type": "string"
+    },
+    "clock_source": {
+      "$ref": "#/$defs/ClockSource",
+      "default": "wall"
+    },
+    "idempotent": {
+      "title": "Idempotent",
+      "type": "boolean"
+    },
+    "input_schema": {
+      "additionalProperties": true,
+      "title": "Input Schema",
+      "type": "object"
+    },
+    "max_stale_ms": {
+      "default": 1000,
+      "maximum": 60000,
+      "minimum": 50,
+      "title": "Max Stale Ms",
+      "type": "integer"
+    },
+    "native_ros_binding": {
+      "$ref": "#/$defs/NativeROSBinding"
+    },
+    "output_schema": {
+      "additionalProperties": true,
+      "title": "Output Schema",
+      "type": "object"
+    },
+    "postconditions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Postconditions",
+      "type": "array"
+    },
+    "preconditions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Preconditions",
+      "type": "array"
+    },
+    "required_evidence": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Required Evidence",
+      "type": "array"
+    },
+    "risk_class": {
+      "$ref": "#/$defs/RiskClass"
+    },
+    "status": {
+      "$ref": "#/$defs/CapabilityStatus",
+      "default": "UNAVAILABLE"
+    },
+    "supported_modes": {
+      "items": {
+        "$ref": "#/$defs/CapabilityMode"
+      },
+      "minItems": 1,
+      "title": "Supported Modes",
+      "type": "array"
+    },
+    "timeout_s": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 86400.0,
+      "title": "Timeout S",
+      "type": "number"
+    }
+  },
+  "required": [
+    "capability_id",
+    "supported_modes",
+    "risk_class",
+    "idempotent",
+    "timeout_s",
+    "native_ros_binding"
+  ],
+  "title": "CapabilityDescriptor",
+  "type": "object"
+}

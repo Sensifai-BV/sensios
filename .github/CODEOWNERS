@@ -1,0 +1,9 @@
+# Sensifai SensiOS Code Ownership
+* @Sensifai-BV/maintainers
+/.github/ @Sensifai-BV/maintainers
+/packages/contracts/ @Sensifai-BV/maintainers
+/services/control_api/ @Sensifai-BV/maintainers
+/services/edge_gateway/ @Sensifai-BV/maintainers
+/adapters/ @Sensifai-BV/maintainers
+/docs/legal/ @Sensifai-BV/maintainers
+/SECURITY.md @Sensifai-BV/maintainers

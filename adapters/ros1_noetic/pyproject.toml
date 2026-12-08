@@ -1,0 +1,17 @@
+[project]
+name = "robotops-ros1-bridge"
+version = "1.0.0rc1"
+description = "Sensifai RobotOps host-isolated ROS 1 Noetic bridge & ROS1/ROS2 translator"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.13,<3.15"
+dependencies = [
+  "robotops-contracts",
+  "robotops-adapter-sdk",
+]
+
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/robotops_ros1_bridge"]

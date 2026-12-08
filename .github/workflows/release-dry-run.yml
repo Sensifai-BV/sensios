@@ -1,0 +1,21 @@
+name: Release & Image Build Dry-Run
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "pyproject.toml"
+      - "web/package*.json"
+
+jobs:
+  container-and-sbom-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose syntax
+        run: docker compose -f deploy/community/compose.yaml config -q
+      - name: Build Control Plane OCI image (no push)
+        run: docker build -f deploy/Dockerfile.control -t sensios-control:ci .
+      - name: Build Web Console OCI image (no push)
+        run: docker build -f deploy/Dockerfile.web -t sensios-web:ci .

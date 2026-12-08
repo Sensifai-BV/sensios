@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "MissionState": {
+      "description": "Exact 16-state Mission FSM per 13-architecture-alternatives-contracts-and-stack.md \u00a74.2.",
+      "enum": [
+        "DRAFT",
+        "VALIDATING",
+        "REJECTED",
+        "PENDING_APPROVAL",
+        "APPROVED",
+        "QUEUED",
+        "RUNNING",
+        "PAUSE_REQUESTED",
+        "PAUSED",
+        "CANCEL_REQUESTED",
+        "CANCELLED",
+        "SUCCEEDED",
+        "FAILED",
+        "TIMED_OUT",
+        "OUTCOME_UNKNOWN",
+        "RECONCILIATION_REQUIRED"
+      ],
+      "title": "MissionState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "additionalProperties": true,
+      "title": "Evidence",
+      "type": "object"
+    },
+    "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+    },
+    "pose": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pose"
+    },
+    "postcondition_met": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Postcondition Met"
+    },
+    "state": {
+      "$ref": "#/$defs/MissionState"
+    },
+    "step_correlation_id": {
+      "title": "Step Correlation Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step_correlation_id",
+    "state"
+  ],
+  "title": "AdapterStepStatusResponse",
+  "type": "object"
+}

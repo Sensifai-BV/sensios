@@ -1,0 +1,48 @@
+name: SensiOS Community CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-quality-and-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --all-packages --python 3.13 --frozen
+      - run: |
+          .venv/bin/ruff check packages sdk services adapters tests scripts
+          .venv/bin/mypy --strict packages sdk services \
+            adapters/ros2/src adapters/ros1_noetic/src adapters/fleet/src tests scripts
+      - run: |
+          .venv/bin/pytest \
+            tests/unit \
+            tests/integration/test_policy_mission_control_api.py \
+            tests/integration/test_mcp_gateway_http_and_stdio.py \
+            tests/integration/test_edge_wal_sigkill_and_mtls.py \
+            -v
+          .venv/bin/pytest \
+            tests/integration/test_release_candidate_hardening.py \
+            -k "test_production_forbids_in_memory_and_sandbox or test_enterprise_edition_fails_closed_when_enterprise_plugin_absent" \
+            -v
+      - run: .venv/bin/pip-audit --local --skip-editable
+      - run: docker compose -f deploy/community/compose.yaml config -q
+
+  web-build-and-a11y:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --all-packages --python 3.13 --frozen
+      - working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npm audit --omit=dev
+          npx playwright install --with-deps chromium
+          npm run test:e2e

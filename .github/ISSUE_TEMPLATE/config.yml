@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Reporting
+    url: https://sensifai.com/en/contact
+    about: Do NOT open public issues for security vulnerabilities. Follow SECURITY.md and contact security@sensifai.com.

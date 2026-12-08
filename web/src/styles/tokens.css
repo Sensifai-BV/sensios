@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* MIT-clean SensiOS Studio Design Tokens */
+:root,
+[data-theme="light"] {
+  --aui-bg: #f6f8fb;
+  --aui-surface: #ffffff;
+  --aui-surface-subtle: #eff3f8;
+  --aui-border: #d5dde7;
+  --aui-ink: #0f172a;
+  --aui-ink-muted: #475569;
+  --aui-accent: #084ec7;
+  --aui-accent-ink: #ffffff;
+  --aui-success: #0d7a43;
+  --aui-success-bg: #e7f6ee;
+  --aui-warning: #9a5400;
+  --aui-warning-bg: #fff4db;
+  --aui-danger: #b91c2c;
+  --aui-danger-bg: #fdecee;
+  --aui-danger-solid: #b91c2c;
+  --aui-danger-solid-ink: #ffffff;
+  --aui-sim-bg: #e8f1ff;
+  --aui-sim-ink: #0a46b8;
+  --aui-radius: 10px;
+}
+
+[data-theme="dark"] {
+  --aui-bg: #0c1118;
+  --aui-surface: #131b26;
+  --aui-surface-subtle: #1a2433;
+  --aui-border: #2a374b;
+  --aui-ink: #eef2f7;
+  --aui-ink-muted: #a6b6cc;
+  --aui-accent: #74a9ff;
+  --aui-accent-ink: #071224;
+  --aui-success: #4be38e;
+  --aui-success-bg: #0f2d1e;
+  --aui-warning: #f5b942;
+  --aui-warning-bg: #2e220a;
+  --aui-danger: #ff7b86;
+  --aui-danger-bg: #361016;
+  --aui-danger-solid: #b91c2c;
+  --aui-danger-solid-ink: #ffffff;
+  --aui-sim-bg: #12284d;
+  --aui-sim-ink: #9cc2ff;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--aui-bg);
+  color: var(--aui-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

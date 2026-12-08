@@ -1,0 +1,118 @@
+{
+  "$defs": {
+    "ClockSource": {
+      "enum": [
+        "wall",
+        "ros_clock"
+      ],
+      "title": "ClockSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Execution dispatch envelope carrying correlation ID & fencing token across boundaries.",
+  "properties": {
+    "approval_digest_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approval Digest Sha256"
+    },
+    "capability_id": {
+      "title": "Capability Id",
+      "type": "string"
+    },
+    "clock_source": {
+      "$ref": "#/$defs/ClockSource",
+      "default": "wall"
+    },
+    "fencing_token": {
+      "minimum": 1,
+      "title": "Fencing Token",
+      "type": "integer"
+    },
+    "idempotent": {
+      "title": "Idempotent",
+      "type": "boolean"
+    },
+    "max_stale_ms": {
+      "minimum": 50,
+      "title": "Max Stale Ms",
+      "type": "integer"
+    },
+    "mission_id": {
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "mux_cmd_topic": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mux Cmd Topic"
+    },
+    "org_id": {
+      "title": "Org Id",
+      "type": "string"
+    },
+    "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+    },
+    "robot_id": {
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "site_id": {
+      "title": "Site Id",
+      "type": "string"
+    },
+    "step_correlation_id": {
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "Step Correlation Id",
+      "type": "string"
+    },
+    "step_id": {
+      "title": "Step Id",
+      "type": "string"
+    },
+    "timeout_s": {
+      "exclusiveMinimum": 0.0,
+      "title": "Timeout S",
+      "type": "number"
+    },
+    "workspace_id": {
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mission_id",
+    "step_id",
+    "step_correlation_id",
+    "fencing_token",
+    "robot_id",
+    "org_id",
+    "workspace_id",
+    "site_id",
+    "capability_id",
+    "idempotent",
+    "timeout_s",
+    "max_stale_ms"
+  ],
+  "title": "StepEnvelope",
+  "type": "object"
+}
