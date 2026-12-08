@@ -145,9 +145,7 @@ async def test_pg17_force_rls_last_owner_trigger_and_append_only_audit(
         audit_repo = PgAuditChainRepository(sf)
 
         await repo.create_organization(
-            org=OrganizationRecord(
-                org_id="org-alpha", slug="alpha", display_name="Alpha Robotics"
-            ),
+            org=OrganizationRecord(org_id="org-alpha", slug="alpha", display_name="Alpha Robotics"),
             owner=OrgMembershipRecord(
                 org_id="org-alpha",
                 user_id="usr-alice",
@@ -215,9 +213,7 @@ async def test_pg17_force_rls_last_owner_trigger_and_append_only_audit(
             )
         async with tenant_transaction(sf, org_id="org-alpha") as sess:
             with pytest.raises(DBAPIError, match="LAST_OWNER_PROTECTED"):
-                await sess.execute(
-                    text("DELETE FROM org_memberships WHERE user_id = 'usr-alice'")
-                )
+                await sess.execute(text("DELETE FROM org_memberships WHERE user_id = 'usr-alice'"))
 
         # Adding second owner unblocks demotion cleanly.
         await repo.add_org_member(
@@ -242,9 +238,7 @@ async def test_pg17_force_rls_last_owner_trigger_and_append_only_audit(
             workspace_id="ws-alpha-sim",
             site_id="site-alpha-1",
             robot_id="rob-1",
-            principal=PrincipalContext(
-                type="human", id="usr-alice", role_scope="admin"
-            ),
+            principal=PrincipalContext(type="human", id="usr-alice", role_scope="admin"),
             action=PolicyActionRef(
                 capability="nav.navigate_to_pose@1.0.0",
                 mode="mission",
@@ -398,3 +392,122 @@ async def test_real_keycloak_26_oidc_jwks_end_to_end(keycloak_base_url: str) -> 
     assert principal.role == OrgRole.OPERATOR
     assert principal.email == "alice@robotops.local"
     assert principal.issuer == keycloak_base_url
+
+
+async def test_pg17_sign_in_sessions_invitations_and_billing_profiles(
+    pg17_urls: tuple[str, str],
+) -> None:
+    import time as _time
+    from datetime import timedelta
+
+    from robotops.domain.billing import BillingProfile
+    from robotops.iam.browser_login import LoginAttempt
+    from robotops.infrastructure.db import create_session_factory
+    from robotops.infrastructure.pg_identity_store import PgIdentityStore
+    from robotops.infrastructure.pg_repositories import PgTenantOrgRepository
+    from robotops.ports.interfaces import BrowserSession
+
+    _admin_url, app_url = pg17_urls
+    engine = create_app_engine(app_url)
+    try:
+        sf = create_session_factory(engine)
+        store = PgIdentityStore(sf)
+        tenants = PgTenantOrgRepository(sf)
+
+        # Sign-in attempts are single use and expire.
+        attempt = LoginAttempt(
+            state="st-1",
+            nonce="n",
+            code_verifier="v" * 64,
+            redirect_uri="https://x/cb",
+            return_to="/app/overview",
+        )
+        await store.save_login_attempt(attempt=attempt)
+        got = await store.consume_login_attempt(state="st-1", max_age_s=600)
+        assert got is not None and got.code_verifier == "v" * 64
+        assert await store.consume_login_attempt(state="st-1", max_age_s=600) is None
+        old = LoginAttempt(
+            state="st-old",
+            nonce="n",
+            code_verifier="v",
+            redirect_uri="r",
+            return_to="/",
+            created_at=_time.time() - 3000,
+        )
+        await store.save_login_attempt(attempt=old)
+        assert await store.consume_login_attempt(state="st-old", max_age_s=600) is None
+
+        # Sessions are stored by hash and expire.
+        now = datetime.now(UTC)
+        await store.create_session(
+            session=BrowserSession(
+                session_id="raw-session-id",
+                issuer="https://auth",
+                subject="logto-1",
+                email="a@b.c",
+                name="A",
+                created_at=now,
+                expires_at=now + timedelta(hours=1),
+            )
+        )
+        sess = await store.get_session(session_id="raw-session-id")
+        assert sess is not None and sess.subject == "logto-1"
+        async with engine.connect() as conn:
+            stored_ids: list[str] = list(
+                (await conn.execute(text("SELECT session_id_sha256 FROM browser_sessions")))
+                .scalars()
+                .all()
+            )
+        assert "raw-session-id" not in stored_ids
+        await store.delete_session(session_id="raw-session-id")
+        assert await store.get_session(session_id="raw-session-id") is None
+
+        # Invitations bind to the verified subject across tenants without BYPASSRLS.
+        await tenants.create_organization(
+            org=OrganizationRecord(org_id="org-inv", slug="org-inv", display_name="Inv"),
+            owner=OrgMembershipRecord(
+                org_id="org-inv", user_id="own-1", email="o@x.io", role=OrgRole.OWNER
+            ),
+        )
+        await tenants.add_org_member(
+            member=OrgMembershipRecord(
+                org_id="org-inv",
+                user_id="invite:ops@x.io",
+                email="ops@x.io",
+                role=OrgRole.OPERATOR,
+                status="invited",
+            )
+        )
+        assert await store.claim_invitations(subject="logto-ops", email="OPS@x.io") == ["org-inv"]
+        orgs = await tenants.list_user_organizations(user_id="logto-ops")
+        assert [o.org_id for o in orgs] == ["org-inv"]
+        assert await store.claim_invitations(subject="logto-ops", email="ops@x.io") == []
+
+        # Billing profiles are tenant-isolated; payer lookup goes through the definer function.
+        await store.save_billing_profile(
+            profile=BillingProfile(
+                org_id="org-inv", payer_logto_id="own-1", status="active", checked_at=now
+            )
+        )
+        prof = await store.get_billing_profile(org_id="org-inv")
+        assert prof is not None and prof.status == "active" and prof.checked_at == now
+        assert await store.orgs_for_payer(payer_logto_id="own-1") == ["org-inv"]
+        async with engine.connect() as conn:
+            visible: int = (
+                await conn.execute(text("SELECT count(*) FROM org_billing_profiles"))
+            ).scalar_one()
+        assert visible == 0  # no tenant bound: RLS hides every row
+
+        # Webhook events are processed once; failed ones may be retried.
+        assert await store.record_webhook_event(
+            event_id="e1", event_type="t", payload_sha256="0" * 64
+        )
+        assert not await store.record_webhook_event(
+            event_id="e1", event_type="t", payload_sha256="0" * 64
+        )
+        await store.finish_webhook_event(event_id="e1", status="failed")
+        assert await store.record_webhook_event(
+            event_id="e1", event_type="t", payload_sha256="0" * 64
+        )
+    finally:
+        await engine.dispose()

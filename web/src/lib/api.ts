@@ -18,6 +18,54 @@ export interface EditionMeta {
   installation_id: string;
   oidc_issuer: string;
   oidc_audience: string;
+  deployment_mode?: "self_hosted" | "sensifai_hosted";
+  browser_sign_in?: boolean;
+  marketplace_url?: string | null;
+}
+
+export interface AuthConfig {
+  browser_sign_in: boolean;
+  provider: "sensifai" | "oidc";
+  provider_name: string;
+  login_url: string | null;
+  bearer_tokens: boolean;
+  dev_sandbox: boolean;
+  deployment_mode: "self_hosted" | "sensifai_hosted";
+}
+
+export interface AuthMe {
+  authenticated: boolean;
+  sign_in: AuthConfig;
+  user?: { subject: string; email: string | null; name: string | null; issuer: string };
+  organizations?: { org_id: string; display_name: string; role: string }[];
+  active_org_id?: string | null;
+  session_expires_at?: string;
+}
+
+export interface SubscriptionInfo {
+  deployment_mode: "self_hosted" | "sensifai_hosted";
+  has_subscription: boolean | null;
+  billing_state: string;
+  reason?: string;
+  marketplace_url: string | null;
+  gatekeeper_configured?: boolean;
+  subscription: {
+    org_id: string;
+    billing_owner: string;
+    status: string;
+    subscription_id: string | null;
+    price_model: { id: string | null; name: string | null; model_type: string | null };
+    plan_code: string | null;
+    currency: string | null;
+    current_period_start: string | null;
+    current_period_end: string | null;
+    trial_end: string | null;
+    cancel_at_period_end: boolean;
+    canceled_at: string | null;
+    wallet_depleted: boolean;
+    as_of: string | null;
+    checked_at: string | null;
+  } | null;
 }
 
 export interface OrgSummary {
@@ -188,6 +236,8 @@ export interface EntitlementSummary {
   installation_id: string;
   billing_enabled: boolean;
   billing_state: string;
+  deployment_mode?: "self_hosted" | "sensifai_hosted";
+  subscription?: SubscriptionInfo | null;
   four_eyes_enforced: boolean;
   offline_license_enabled: boolean;
   offline_license: Record<string, unknown> | null;
@@ -309,6 +359,36 @@ export class RobotOpsClient {
     return data.access_token;
   }
 
+  /** Browser sign-in: the server owns the session (HttpOnly cookie); no token in the page. */
+  getAuthConfig() {
+    return this.request<AuthConfig>("/api/v1/auth/config");
+  }
+
+  getMe() {
+    return this.request<AuthMe>("/api/v1/auth/me");
+  }
+
+  async logout(): Promise<string | null> {
+    const res = await this.request<{ logged_out: boolean; end_session_url: string | null }>(
+      "/api/v1/auth/logout",
+      { method: "POST" }
+    );
+    return res.end_session_url;
+  }
+
+  getSubscription(orgId: string, refresh = false) {
+    return this.request<SubscriptionInfo>(
+      `/api/v1/orgs/${orgId}/subscription${refresh ? "?refresh=true" : ""}`
+    );
+  }
+
+  setBillingOwner(orgId: string, userId: string) {
+    return this.request<SubscriptionInfo>(`/api/v1/orgs/${orgId}/subscription/billing-owner`, {
+      method: "PUT",
+      body: JSON.stringify({ user_id: userId }),
+    });
+  }
+
   getEditionMeta() {
     return this.request<EditionMeta>("/api/v1/meta/edition");
   }
@@ -364,7 +444,7 @@ export class RobotOpsClient {
     return this.request<OrgMemberSummary[]>(`/api/v1/orgs/${orgId}/members`);
   }
 
-  addMember(orgId: string, body: { user_id: string; email: string; role: string }) {
+  addMember(orgId: string, body: { user_id?: string; email: string; role: string; invite?: boolean }) {
     return this.request<OrgMemberSummary>(`/api/v1/orgs/${orgId}/members`, {
       method: "POST",
       body: JSON.stringify(body),

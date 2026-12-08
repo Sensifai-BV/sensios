@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-08
+
+- **Browser sign-in for every edition:** OIDC authorization code + PKCE with a signed `robotops_session` cookie (`/api/v1/auth/*`). Self-hosted Community works with any OIDC provider and joins `ROBOTOPS_DEFAULT_ORG_ID`; Sensifai-hosted Enterprise signs in with Sensifai (Logto). Migration `0003` adds identity and subscription tables.
+- **Hosted-mode core:** `ROBOTOPS_DEPLOYMENT_MODE`, fail-fast configuration validation, subscription-to-access mapping that never gates E-Stop, cancel or reconcile, and the `POST /api/v1/marketplace/webhooks` route (returns `503` when not Sensifai-hosted).
+- **Console redesign:** new landing page with product film, How it works documentation page, overview dashboard, Radix-based form controls and dialogs, light/dark themes with WCAG-checked contrast, confirmation steps for E-Stop clear and member removal.
+- **Web image:** `deploy/Dockerfile.web` now ships `web/public` (logo, favicons, landing media) and accepts `NGINX_CONF`; `deploy/nginx.hosted.conf` serves the console without the demo Keycloak.
+
 ## 1.0.0-rc.1-repo-split (SensiOS Repository Architecture & Migration) — 2026-12-08
 
 Established official dual-repository open-core layout across `Sensifai-BV/sensios` (Community Core) and `Sensifai-BV/sensios-enterprise` (Private Enterprise Extensions) preserving `1.0.0-rc.1` / `1.0.0rc1` functionality and verification evidence:

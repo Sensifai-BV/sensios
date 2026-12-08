@@ -9,14 +9,16 @@ RUN npm ci
 
 COPY web/index.html web/tsconfig.json web/vite.config.ts ./
 COPY web/src ./src
+COPY web/public ./public
 RUN npm run build
 
 FROM python:3.13-alpine AS runtime
+ARG NGINX_CONF=deploy/nginx.web.conf
 RUN apk add --no-cache nginx && \
     rm -rf /usr/local/lib/python3.13/site-packages/pip* \
            /usr/local/lib/python3.13/ensurepip && \
     mkdir -p /run/nginx /usr/share/nginx/html
-COPY deploy/nginx.web.conf /etc/nginx/http.d/default.conf
+COPY ${NGINX_CONF} /etc/nginx/http.d/default.conf
 COPY --from=builder /src/web/dist /usr/share/nginx/html
 
 EXPOSE 80

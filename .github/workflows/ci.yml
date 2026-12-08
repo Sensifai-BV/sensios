@@ -22,6 +22,7 @@ jobs:
             tests/integration/test_policy_mission_control_api.py \
             tests/integration/test_mcp_gateway_http_and_stdio.py \
             tests/integration/test_edge_wal_sigkill_and_mtls.py \
+            tests/integration/test_browser_sign_in_community.py \
             -v
           .venv/bin/pytest \
             tests/integration/test_release_candidate_hardening.py \

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import logging
 import os
@@ -22,6 +23,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from robotops.api.browser_auth import (
+    SessionCookies,
+    create_browser_auth_router,
+    principal_from_session,
+)
 from robotops.config import RobotOpsSettings
 from robotops.domain.errors import (
     AuthenticationError,
@@ -46,6 +52,7 @@ from robotops.domain.models import (
     WorkspaceRecord,
 )
 from robotops.iam.auth import OIDCJWKSVerifier
+from robotops.iam.browser_login import OIDCBrowserLogin
 from robotops.iam.isolation import (
     assert_api_org_match,
     namespaced_sse_channel,
@@ -58,6 +65,10 @@ from robotops.infrastructure.db import (
     create_app_engine,
     create_session_factory,
 )
+from robotops.infrastructure.memory_identity_store import (
+    InMemoryIdentityStore,
+    invitation_user_id,
+)
 from robotops.infrastructure.memory_operational_repos import (
     InMemoryEnterpriseOpsStore,
     InMemoryMissionOpsStore,
@@ -67,6 +78,7 @@ from robotops.infrastructure.memory_repositories import (
     InMemoryAuditChainRepository,
     InMemoryTenantOrgRepository,
 )
+from robotops.infrastructure.pg_identity_store import PgIdentityStore
 from robotops.infrastructure.pg_operational_repos import (
     PgEnterpriseOpsStore,
     PgMissionOpsStore,
@@ -76,6 +88,7 @@ from robotops.infrastructure.pg_repositories import (
     PgAuditChainRepository,
     PgTenantOrgRepository,
 )
+from robotops.marketplace import HostedSubscriptions
 from robotops.missions.engine import MissionEngine, RoutingAdapterTransport
 from robotops.policy.engine import PolicyDecisionEngine
 from robotops.ports.interfaces import (
@@ -83,6 +96,7 @@ from robotops.ports.interfaces import (
     AuditChainPort,
     BillingPort,
     EnterpriseOpsStorePort,
+    IdentityStorePort,
     IdentityVerifierPort,
     MissionOpsStorePort,
     OfflineLicensePort,
@@ -136,8 +150,11 @@ class CreateTeamBody(BaseModel):
 
 
 class AddMemberBody(BaseModel):
-    user_id: str
+    # Omit user_id (or set invite=true) to invite by email: the invitation is bound to whoever
+    # signs in with that provider-verified email address.
+    user_id: str | None = None
     email: str
+    invite: bool = False
     role: OrgRole
 
 
@@ -219,6 +236,10 @@ class InstallLicenseBody(BaseModel):
     license_jws: str = Field(min_length=16)
 
 
+class BillingOwnerBody(BaseModel):
+    user_id: str = Field(min_length=1, max_length=256)
+
+
 class SCIMUserBody(BaseModel):
     user: dict[str, Any]
 
@@ -243,6 +264,10 @@ class ControlPlaneContainer:
     telemetry_archive: OrgIsolatedObjectArchive | None = None
     scim_directory: Any = None
     db_engine: AsyncEngine | None = None
+    identity_store: IdentityStorePort | None = None
+    browser_login: OIDCBrowserLogin | None = None
+    session_cookies: SessionCookies | None = None
+    hosted: HostedSubscriptions | None = None
     sse_subscribers: dict[str, list[asyncio.Queue[str]]] = field(default_factory=dict)
     edge_command_queues: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     received_edge_event_keys: set[str] = field(default_factory=set)
@@ -285,7 +310,50 @@ def _load_enterprise_components(
     return result
 
 
+def wire_identity_and_billing(ctr: ControlPlaneContainer) -> None:
+    """Browser sign-in, sessions and (Sensifai-hosted) marketplace subscriptions."""
+    settings = ctr.settings
+    if ctr.identity_store is None:
+        if isinstance(ctr.tenant_repo, InMemoryTenantOrgRepository):
+            ctr.identity_store = InMemoryIdentityStore(ctr.tenant_repo)
+        else:
+            ctr.identity_store = InMemoryIdentityStore()
+    if settings.login_oidc_enabled and ctr.browser_login is None:
+        discovery = settings.login_discovery_url()
+        assert discovery and settings.login_oidc_client_id and settings.login_oidc_client_secret
+        ctr.browser_login = OIDCBrowserLogin(
+            discovery_url=discovery,
+            client_id=settings.login_oidc_client_id,
+            client_secret=settings.login_oidc_client_secret,
+            scopes=settings.login_oidc_scopes,
+            http_timeout_s=settings.oidc_http_timeout_s,
+        )
+    if ctr.session_cookies is None:
+        secret = settings.session_secret
+        if not secret:
+            # Dev only (validate_deployment requires a real secret in staging/production).
+            secret = base64.urlsafe_b64encode(os.urandom(32)).decode("ascii")
+        ctr.session_cookies = SessionCookies(
+            secret=secret,
+            secure=bool(settings.public_url and settings.public_url.startswith("https://")),
+            ttl_s=settings.session_ttl_s,
+        )
+    if settings.is_sensifai_hosted and ctr.hosted is None:
+        billing = ctr.billing_port
+        source = getattr(billing, "subscription_source", None)
+        parse = getattr(billing, "parse_subscription", None)
+        ctr.hosted = HostedSubscriptions(
+            settings=settings,
+            store=ctr.identity_store,
+            enterprise_store=ctr.enterprise_store,
+            source=source,
+            parse=parse,
+            plan_map=getattr(billing, "plan_map", None),
+        )
+
+
 def _build_default_container(settings: RobotOpsSettings) -> ControlPlaneContainer:
+    settings.validate_deployment()
     if settings.environment == "production":
         if settings.use_in_memory_repos:
             raise RuntimeError("ROBOTOPS_USE_IN_MEMORY_REPOS is forbidden in production")
@@ -304,6 +372,7 @@ def _build_default_container(settings: RobotOpsSettings) -> ControlPlaneContaine
     audit_repo: AuditChainPort
     mission_store: MissionOpsStorePort
     enterprise_store: EnterpriseOpsStorePort
+    identity_store: IdentityStorePort | None = None
 
     if settings.use_in_memory_repos:
         registry = RobotRegistryService(InMemoryRobotRegistryStore())
@@ -319,6 +388,7 @@ def _build_default_container(settings: RobotOpsSettings) -> ControlPlaneContaine
         registry = RobotRegistryService(PgRobotRegistryStore(sf))
         mission_store = PgMissionOpsStore(sf)
         enterprise_store = PgEnterpriseOpsStore(sf)
+        identity_store = PgIdentityStore(sf)
 
     transport = RoutingAdapterTransport(registry=registry, mission_store=mission_store)
     verifier = OIDCJWKSVerifier(
@@ -362,6 +432,8 @@ def _build_default_container(settings: RobotOpsSettings) -> ControlPlaneContaine
         scim_directory=scim_dir,
         db_engine=db_engine,
     )
+    container.identity_store = identity_store
+    wire_identity_and_billing(container)
     container.mission_engine._event_sink = container.publish_event
     return container
 
@@ -377,6 +449,16 @@ async def _assert_billing_allows(
     ctr: ControlPlaneContainer, *, org_id: str, action: str
 ) -> None:
     if action in SAFETY_EXEMPT_ACTIONS or ctr.billing_port is None:
+        return
+    if ctr.hosted is not None:
+        decision = await ctr.hosted.access(org_id=org_id)
+        if decision.state == "readonly_non_safety":
+            where = ctr.hosted.marketplace_url or "the Sensifai Marketplace"
+            raise BillingGraceError(
+                f"Organization {org_id!r} has no active RobotOps subscription "
+                f"({decision.reason}); choose a plan at {where}. E-Stop, mission cancel and "
+                "reconcile remain available."
+            )
         return
     state = (
         await ctr.enterprise_store.get_billing_state(org_id=org_id)
@@ -447,8 +529,13 @@ def create_control_app(
         )
 
     async def get_principal(
+        request: Request,
         authorization: str | None = Header(default=None),
     ) -> AuthenticatedPrincipal:
+        if not authorization:
+            from_session = await principal_from_session(ctr, request)
+            if from_session is not None:
+                return from_session
         if not authorization or not authorization.startswith("Bearer "):
             raise AuthenticationError("Missing Bearer token in Authorization header")
         principal = await ctr.verifier.verify_bearer_token(authorization)
@@ -518,6 +605,11 @@ def create_control_app(
             "installation_id": ctr.settings.installation_id,
             "oidc_issuer": ctr.settings.oidc_issuer,
             "oidc_audience": ctr.settings.oidc_audience,
+            "deployment_mode": ctr.settings.deployment_mode,
+            "browser_sign_in": ctr.browser_login is not None,
+            "marketplace_url": ctr.settings.marketplace_listing_url()
+            if ctr.settings.is_sensifai_hosted
+            else None,
         }
 
     @app.get("/api/v1/orgs")
@@ -697,11 +789,19 @@ def create_control_app(
         await ctr.quotas.assert_quota_allows(
             org_id=org_id, resource="users", current_count=len(existing)
         )
-        added = await ctr.tenant_repo.add_org_member(
-            member=OrgMembershipRecord(
+        if body.invite or not body.user_id:
+            member = OrgMembershipRecord(
+                org_id=org_id,
+                user_id=invitation_user_id(body.email),
+                email=body.email.strip().lower(),
+                role=body.role,
+                status="invited",
+            )
+        else:
+            member = OrgMembershipRecord(
                 org_id=org_id, user_id=body.user_id, email=body.email, role=body.role
             )
-        )
+        added = await ctr.tenant_repo.add_org_member(member=member)
         return dict(added.model_dump(mode="json"))
 
     @app.patch("/api/v1/orgs/{org_id}/members/{user_id}")
@@ -1338,6 +1438,10 @@ def create_control_app(
             if ctr.enterprise_store is not None:
                 billing_state = await ctr.enterprise_store.get_billing_state(org_id=org_id)
                 lic_meta = await ctr.enterprise_store.get_offline_license(org_id=org_id)
+        subscription: dict[str, Any] | None = None
+        if ctr.hosted is not None:
+            subscription = await ctr.hosted.describe(org_id=org_id)
+            billing_state = str(subscription["billing_state"])
         lic_robots = (
             int(lic_meta["max_robots"])
             if isinstance(lic_meta, dict) and isinstance(lic_meta.get("max_robots"), int)
@@ -1348,8 +1452,10 @@ def create_control_app(
             "org_id": org_id,
             "edition": ctr.settings.edition,
             "installation_id": ctr.settings.installation_id,
+            "deployment_mode": ctr.settings.deployment_mode,
             "billing_enabled": ctr.billing_port is not None,
             "billing_state": billing_state,
+            "subscription": subscription,
             "four_eyes_enforced": is_ent,
             "offline_license_enabled": ctr.license_port is not None,
             "offline_license": lic_meta,
@@ -1374,8 +1480,8 @@ def create_control_app(
                 "community_core": True,
                 "four_eyes_approval": is_ent,
                 "scim_2_0": is_ent,
-                "ed25519_offline_license": is_ent,
-                "gatekeeper_billing": is_ent,
+                "ed25519_offline_license": is_ent and not ctr.settings.is_sensifai_hosted,
+                "gatekeeper_billing": ctr.settings.is_sensifai_hosted,
             },
         }
 
@@ -1410,6 +1516,15 @@ def create_control_app(
         assert_api_org_match(principal.org_id, org_id)
         require_permission(principal, permission=Permission.ORG_MANAGE, target_org_id=org_id)
         _require_enterprise(ctr)
+        if ctr.settings.is_sensifai_hosted:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "LICENSE_NOT_USED_WHEN_HOSTED",
+                    "message": "Sensifai-hosted organizations are billed through the Sensifai "
+                    "Marketplace; offline licences are for self-hosted installations.",
+                },
+            )
         assert ctr.license_port is not None
         try:
             claims = ctr.license_port.verify_license(
@@ -1440,32 +1555,105 @@ def create_control_app(
             )
         return {"verified": True, "claims": claims}
 
-    @app.post("/api/v1/orgs/{org_id}/enterprise/billing/webhook")
-    async def enterprise_billing_webhook(
+    @app.get("/api/v1/orgs/{org_id}/subscription")
+    async def org_subscription(
         org_id: str,
-        request: Request,
-        x_sensifai_signature: str = Header(default=""),
-        x_sensifai_timestamp: str = Header(default=""),
+        refresh: bool = False,
+        principal: AuthenticatedPrincipal = Depends(get_principal),  # noqa: B008
     ) -> dict[str, Any]:
-        _require_enterprise(ctr)
-        assert ctr.billing_port is not None
+        assert_api_org_match(principal.org_id, org_id)
+        require_permission(principal, permission=Permission.SITE_READ, target_org_id=org_id)
+        if ctr.hosted is None:
+            return {
+                "deployment_mode": ctr.settings.deployment_mode,
+                "edition": ctr.settings.edition,
+                "has_subscription": None,
+                "billing_state": "community_open_core"
+                if ctr.settings.edition == "community"
+                else "offline_license",
+                "subscription": None,
+                "marketplace_url": None,
+            }
+        # Forcing a fresh read is limited to people who manage the organization.
+        force = refresh and principal.role in {OrgRole.OWNER, OrgRole.ADMIN}
+        return await ctr.hosted.describe(org_id=org_id, force=force)
+
+    @app.put("/api/v1/orgs/{org_id}/subscription/billing-owner")
+    async def set_billing_owner(
+        org_id: str,
+        body: BillingOwnerBody,
+        principal: AuthenticatedPrincipal = Depends(get_principal),  # noqa: B008
+    ) -> dict[str, Any]:
+        assert_api_org_match(principal.org_id, org_id)
+        require_permission(principal, permission=Permission.ORG_MANAGE, target_org_id=org_id)
+        if ctr.hosted is None:
+            raise HTTPException(status_code=409, detail="Billing owners exist only when hosted")
+        if principal.role != OrgRole.OWNER:
+            raise PermissionDeniedError("Only an owner can change who pays for the organization")
+        members = await ctr.tenant_repo.list_org_members(org_id=org_id)
+        target = next((m for m in members if m.user_id == body.user_id), None)
+        if target is None or target.status != "active" or target.role != OrgRole.OWNER:
+            raise HTTPException(
+                status_code=422,
+                detail="The billing owner must be an active owner of this organization",
+            )
+        await ctr.hosted.set_billing_owner(org_id=org_id, payer_logto_id=body.user_id)
+        return await ctr.hosted.describe(org_id=org_id)
+
+    @app.post("/api/v1/marketplace/webhooks")
+    async def marketplace_webhook(request: Request) -> JSONResponse:
+        """Sensifai Marketplace events (webhook.md). Authenticated by HMAC only."""
+        billing = ctr.billing_port
+        if ctr.hosted is None or billing is None or not getattr(billing, "webhook_secret", ""):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "error": {
+                        "code": "WEBHOOK_NOT_CONFIGURED",
+                        "message": "Marketplace webhooks are only accepted by Sensifai-hosted "
+                        "installations",
+                    }
+                },
+            )
+        assert ctr.identity_store is not None
         raw = await request.body()
         try:
-            event = ctr.billing_port.verify_webhook_signature(  # type: ignore[attr-defined]
+            envelope = billing.verify_marketplace_webhook(  # type: ignore[attr-defined]
                 raw_body=raw,
-                signature_header=x_sensifai_signature,
-                timestamp_header=x_sensifai_timestamp,
+                signature_header=request.headers.get("sensifai-signature", ""),
+                idempotency_key=request.headers.get("idempotency-key"),
             )
-            assert_api_org_match(org_id, str(event.get("org_id", "")))
-            ctr.billing_port.apply_webhook_event(event)  # type: ignore[attr-defined]
-            new_state = await ctr.billing_port.get_entitlement_state(org_id=org_id)
-            if ctr.enterprise_store is not None:
-                await ctr.enterprise_store.set_billing_state(
-                    org_id=org_id, state=new_state
-                )
-            return {"status": "accepted", "billing_state": new_state}
-        except (PermissionError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            return JSONResponse(
+                status_code=401,
+                content={"error": {"code": "WEBHOOK_SIGNATURE_INVALID", "message": str(exc)}},
+            )
+        except ValueError as exc:
+            return JSONResponse(
+                status_code=400,
+                content={"error": {"code": "WEBHOOK_INVALID", "message": str(exc)}},
+            )
+        event_id = str(envelope["id"])
+        is_new = await ctr.identity_store.record_webhook_event(
+            event_id=event_id,
+            event_type=str(envelope["event_type"]),
+            payload_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+        if not is_new:
+            return JSONResponse({"outcome": "duplicate", "event_id": event_id})
+        try:
+            result = await ctr.hosted.apply_webhook(envelope)
+        except Exception:
+            await ctr.identity_store.finish_webhook_event(event_id=event_id, status="failed")
+            logging.getLogger(__name__).exception("marketplace webhook %s failed", event_id)
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "error": {"code": "WEBHOOK_PROCESSING_FAILED", "message": "Will be retried"}
+                },
+            )
+        await ctr.identity_store.finish_webhook_event(event_id=event_id, status="processed")
+        return JSONResponse({"event_id": event_id, **result})
 
     @app.post("/api/v1/orgs/{org_id}/enterprise/scim/users", status_code=201)
     async def enterprise_scim_sync_user(
@@ -1588,6 +1776,7 @@ def create_control_app(
 
         return StreamingResponse(_gen(), media_type="text/event-stream")
 
+    app.include_router(create_browser_auth_router(ctr))
     for router in extra_routers or []:
         app.include_router(router)
 

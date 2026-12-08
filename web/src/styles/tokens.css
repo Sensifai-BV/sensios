@@ -1,58 +1,202 @@
 @import "tailwindcss";
 
-/* MIT-clean SensiOS Studio Design Tokens */
+/*
+ * SensiOS RobotOps design tokens.
+ * MIT-clean, AffectUI-aligned semantics (no proprietary AffectUI Pro code).
+ * System font stack on purpose: Enterprise installs run air-gapped, so no font CDN requests.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root,
 [data-theme="light"] {
-  --aui-bg: #f6f8fb;
+  --aui-bg: #f4f6fa;
   --aui-surface: #ffffff;
-  --aui-surface-subtle: #eff3f8;
-  --aui-border: #d5dde7;
-  --aui-ink: #0f172a;
-  --aui-ink-muted: #475569;
-  --aui-accent: #084ec7;
+  --aui-surface-subtle: #f0f3f8;
+  --aui-surface-sunken: #e9eef5;
+  --aui-border: #dfe5ee;
+  --aui-border-strong: #c7d0dd;
+  --aui-ink: #0b1324;
+  --aui-ink-muted: #52607a;
+  --aui-ink-faint: #5e6a7f;
+  --aui-accent: #1463f3;
+  --aui-accent-hover: #0f52cc;
   --aui-accent-ink: #ffffff;
-  --aui-success: #0d7a43;
-  --aui-success-bg: #e7f6ee;
-  --aui-warning: #9a5400;
-  --aui-warning-bg: #fff4db;
-  --aui-danger: #b91c2c;
-  --aui-danger-bg: #fdecee;
-  --aui-danger-solid: #b91c2c;
+  --aui-accent-soft: #e8f0ff;
+  --aui-accent-soft-ink: #0b48b8;
+  --aui-success: #0a7a44;
+  --aui-success-bg: #e5f6ec;
+  --aui-warning: #8f4e00;
+  --aui-warning-bg: #fff3d9;
+  --aui-danger: #b3192a;
+  --aui-danger-bg: #fdebed;
+  --aui-danger-solid: #c8102e;
+  --aui-danger-solid-hover: #a50d26;
   --aui-danger-solid-ink: #ffffff;
-  --aui-sim-bg: #e8f1ff;
+  --aui-sim-bg: #e6efff;
   --aui-sim-ink: #0a46b8;
-  --aui-radius: 10px;
+  --aui-env-sim: #1463f3;
+  --aui-env-stg: #9a5c00;
+  --aui-env-prod: #c8102e;
+  --aui-navy: #060b18;
+  --aui-navy-2: #0b1530;
+  --aui-shadow: 0 1px 2px rgb(11 19 36 / 0.04), 0 1px 3px rgb(11 19 36 / 0.06);
+  --aui-shadow-lg: 0 12px 32px -8px rgb(11 19 36 / 0.18), 0 2px 6px rgb(11 19 36 / 0.06);
+  --aui-radius: 12px;
+  --aui-radius-sm: 8px;
+  color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --aui-bg: #0c1118;
-  --aui-surface: #131b26;
-  --aui-surface-subtle: #1a2433;
-  --aui-border: #2a374b;
-  --aui-ink: #eef2f7;
-  --aui-ink-muted: #a6b6cc;
-  --aui-accent: #74a9ff;
-  --aui-accent-ink: #071224;
-  --aui-success: #4be38e;
-  --aui-success-bg: #0f2d1e;
-  --aui-warning: #f5b942;
-  --aui-warning-bg: #2e220a;
-  --aui-danger: #ff7b86;
-  --aui-danger-bg: #361016;
-  --aui-danger-solid: #b91c2c;
+  --aui-bg: #080d18;
+  --aui-surface: #0f1626;
+  --aui-surface-subtle: #141d30;
+  --aui-surface-sunken: #0b1120;
+  --aui-border: #222d44;
+  --aui-border-strong: #33415e;
+  --aui-ink: #e9eef7;
+  --aui-ink-muted: #a0adc4;
+  --aui-ink-faint: #7a879f;
+  --aui-accent: #5b9bff;
+  --aui-accent-hover: #7cb0ff;
+  --aui-accent-ink: #061024;
+  --aui-accent-soft: #12264d;
+  --aui-accent-soft-ink: #a9c9ff;
+  --aui-success: #4ee08f;
+  --aui-success-bg: #0d2a1c;
+  --aui-warning: #f6bd4a;
+  --aui-warning-bg: #2c2009;
+  --aui-danger: #ff7d89;
+  --aui-danger-bg: #351018;
+  --aui-danger-solid: #d0142f;
+  --aui-danger-solid-hover: #e0213c;
   --aui-danger-solid-ink: #ffffff;
-  --aui-sim-bg: #12284d;
-  --aui-sim-ink: #9cc2ff;
+  --aui-sim-bg: #12264d;
+  --aui-sim-ink: #a9c9ff;
+  --aui-env-sim: #1463f3;
+  --aui-env-stg: #9a5c00;
+  --aui-env-prod: #c8102e;
+  --aui-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --aui-shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--aui-bg);
+  --color-surface: var(--aui-surface);
+  --color-subtle: var(--aui-surface-subtle);
+  --color-sunken: var(--aui-surface-sunken);
+  --color-line: var(--aui-border);
+  --color-line-strong: var(--aui-border-strong);
+  --color-ink: var(--aui-ink);
+  --color-muted: var(--aui-ink-muted);
+  --color-faint: var(--aui-ink-faint);
+  --color-accent: var(--aui-accent);
+  --color-accent-hover: var(--aui-accent-hover);
+  --color-accent-ink: var(--aui-accent-ink);
+  --color-accent-soft: var(--aui-accent-soft);
+  --color-accent-soft-ink: var(--aui-accent-soft-ink);
+  --color-ok: var(--aui-success);
+  --color-ok-bg: var(--aui-success-bg);
+  --color-warn: var(--aui-warning);
+  --color-warn-bg: var(--aui-warning-bg);
+  --color-bad: var(--aui-danger);
+  --color-bad-bg: var(--aui-danger-bg);
+  --color-stop: var(--aui-danger-solid);
+  --color-stop-hover: var(--aui-danger-solid-hover);
+  --color-navy: var(--aui-navy);
+  --color-navy-2: var(--aui-navy-2);
+  --color-env-sim: var(--aui-env-sim);
+  --color-env-stg: var(--aui-env-stg);
+  --color-env-prod: var(--aui-env-prod);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
 }
 
 body {
   margin: 0;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--aui-bg);
   color: var(--aui-ink);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--aui-accent);
+  outline-offset: 2px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Inline code chips inside prose */
+.prose-code code:not(pre code) {
+  border: 1px solid var(--aui-border);
+  background: var(--aui-surface-subtle);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+  font-size: 0.86em;
+}
+
+/* Shop-floor tablets: bigger touch targets */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes aui-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.aui-live {
+  animation: aui-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes aui-sheet-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.aui-sheet {
+  animation: aui-sheet-in 160ms ease-out;
 }

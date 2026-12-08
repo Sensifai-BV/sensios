@@ -13,6 +13,7 @@ from robotops.api.app import (
     ControlPlaneContainer,
     _load_enterprise_components,
     create_control_app,
+    wire_identity_and_billing,
 )
 from robotops.config import RobotOpsSettings
 from robotops.domain.models import (
@@ -160,14 +161,17 @@ async def create_seeded_sandbox_app() -> Any:
     jwk["alg"] = "RS256"
 
     spool_dir = Path(tempfile.mkdtemp(prefix="robotops-sandbox-"))
-    settings = RobotOpsSettings(
-        edition=env_cfg.edition,
-        environment="dev",
-        use_in_memory_repos=True,
-        allow_insecure_local_dev_tokens=True,
-        telemetry_spool_dir=str(spool_dir),
-        installation_id=env_cfg.installation_id,
+    # Keep the deployment, sign-in and marketplace settings from the environment so the sandbox
+    # can stand in for any edition (community, self-hosted or Sensifai-hosted enterprise).
+    settings = env_cfg.model_copy(
+        update={
+            "environment": "dev",
+            "use_in_memory_repos": True,
+            "allow_insecure_local_dev_tokens": True,
+            "telemetry_spool_dir": str(spool_dir),
+        }
     )
+    settings.validate_deployment()
     verifier = OIDCJWKSVerifier(
         issuer="https://sandbox.robotops.local",
         audience="robotops-api",
@@ -214,6 +218,7 @@ async def create_seeded_sandbox_app() -> Any:
         scim_directory=scim_dir,
     )
     engine._event_sink = ctr.publish_event
+    wire_identity_and_billing(ctr)
 
     # Seed Alpha Org, workspaces, sites, teams & multi-middleware fleet
     await tenant_repo.create_organization(
@@ -414,4 +419,7 @@ async def create_seeded_sandbox_app() -> Any:
         )
         return {"access_token": tok, "org_id": org_id, "workspace_id": "ws-sim"}
 
+    if ctr.hosted is not None:
+        # Hosted stand-in: the seeded owner pays for the seeded organization.
+        await ctr.hosted.ensure_profile(org_id="org-alpha", payer_logto_id="usr-owner")
     return create_control_app(settings=settings, container=ctr, extra_routers=[sandbox_router])

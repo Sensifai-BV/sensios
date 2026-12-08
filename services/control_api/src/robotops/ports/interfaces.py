@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol, runtime_checkable
 
+from robotops.domain.billing import BillingProfile
 from robotops.domain.models import (
     AgentPrincipalRecord,
     AuthenticatedPrincipal,
@@ -18,6 +19,7 @@ from robotops.domain.models import (
     WorkspaceKind,
     WorkspaceRecord,
 )
+from robotops.iam.browser_login import LoginAttempt
 from robotops_contracts import (
     AdapterCancelResponse,
     AdapterExecuteRequest,
@@ -381,6 +383,50 @@ class EnterpriseOpsStorePort(Protocol):
     ) -> dict[str, Any]: ...
 
     async def get_offline_license(self, *, org_id: str) -> dict[str, Any] | None: ...
+
+
+@dataclass(frozen=True)
+class BrowserSession:
+    """Server-side browser session; the cookie only carries a signed reference to its id."""
+
+    session_id: str
+    issuer: str
+    subject: str
+    email: str | None
+    name: str | None
+    created_at: datetime
+    expires_at: datetime
+
+
+@runtime_checkable
+class IdentityStorePort(Protocol):
+    """Sign-in attempts, browser sessions, invitations and hosted billing profiles."""
+
+    async def save_login_attempt(self, *, attempt: LoginAttempt) -> None: ...
+
+    async def consume_login_attempt(
+        self, *, state: str, max_age_s: int
+    ) -> LoginAttempt | None: ...
+
+    async def create_session(self, *, session: BrowserSession) -> None: ...
+
+    async def get_session(self, *, session_id: str) -> BrowserSession | None: ...
+
+    async def delete_session(self, *, session_id: str) -> None: ...
+
+    async def claim_invitations(self, *, subject: str, email: str) -> list[str]: ...
+
+    async def get_billing_profile(self, *, org_id: str) -> BillingProfile | None: ...
+
+    async def save_billing_profile(self, *, profile: BillingProfile) -> None: ...
+
+    async def orgs_for_payer(self, *, payer_logto_id: str) -> list[str]: ...
+
+    async def record_webhook_event(
+        self, *, event_id: str, event_type: str, payload_sha256: str
+    ) -> bool: ...
+
+    async def finish_webhook_event(self, *, event_id: str, status: str) -> None: ...
 
 
 def default_workspace_kinds() -> tuple[WorkspaceKind, ...]:
