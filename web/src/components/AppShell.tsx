@@ -155,9 +155,11 @@ export function AppShell({
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <Link to="/app/sites" className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--aui-accent)] text-xs font-bold text-[var(--aui-accent-ink)]">
-                SR
-              </span>
+              <img
+                src="/favicon-192.png"
+                alt="SensiOS logo"
+                className="h-7 w-7 rounded-[7px]"
+              />
               <span>Sensifai RobotOps</span>
             </Link>
             <AffectBadge tone={envTone}>{envLabel}</AffectBadge>

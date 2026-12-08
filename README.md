@@ -1,3 +1,11 @@
+<p align="center">
+  <img src="docs/assets/sensios-banner.png" alt="SensiOS by Sensifai — One Platform. Every Robot." width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/sensios-logo.png" alt="SensiOS Logo" width="72" />
+</p>
+
 # SensiOS
 
 **by Sensifai** · **One Platform. Every Robot.**

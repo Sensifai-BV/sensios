@@ -12,9 +12,11 @@ export function LandingPage() {
       <header className="border-b border-[var(--aui-border)] bg-[var(--aui-surface)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
           <div className="flex items-center gap-2 font-semibold">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--aui-accent)] text-xs font-bold text-[var(--aui-accent-ink)]">
-              SR
-            </span>
+            <img
+              src="/favicon-192.png"
+              alt="SensiOS logo"
+              className="h-7 w-7 rounded-[7px]"
+            />
             <span>Sensifai RobotOps</span>
           </div>
           <nav aria-label="Landing Navigation" className="flex items-center gap-3">
