@@ -160,7 +160,7 @@ export function DocsPage({ theme, onToggleTheme }: { theme: Theme; onToggleTheme
             <h2 className="mb-3 text-[13px] font-semibold text-ink">
               Video walkthrough <span className="font-normal text-faint">· 3:45, narrated, captions available</span>
             </h2>
-            <ProductVideo name="sensios-walkthrough" title="SensiOS RobotOps walkthrough" chapters />
+            <ProductVideo name="sensios-walkthrough-v2" title="SensiOS RobotOps walkthrough" chapters />
           </div>
         </div>
       </div>

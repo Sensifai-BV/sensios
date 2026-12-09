@@ -950,11 +950,11 @@ function Watch() {
       <div className="lp-wrap grid grid-cols-[minmax(0,1fr)] gap-10">
         <SectionHead
           id="watch-title"
-          eyebrow="In 45 seconds"
-          title="See it in the real console."
+          eyebrow="Watch"
+          title="One platform. Every robot."
           lead={
             <>
-              A short tour of the product, narrated. For the full walkthrough, chapter by chapter, see{" "}
+              SensiOS in under a minute. For the full product walkthrough, chapter by chapter, see{" "}
               <Link to="/docs" className="text-accent underline-offset-4 hover:underline">
                 How it works
               </Link>
@@ -963,7 +963,7 @@ function Watch() {
           }
         />
         <Reveal>
-          <ProductVideo name="sensios-overview" title="SensiOS RobotOps in 45 seconds" className="mx-auto w-full max-w-5xl" />
+          <ProductVideo name="sensios-promo" title="SensiOS by Sensifai: one platform, every robot" className="mx-auto w-full max-w-5xl" />
         </Reveal>
       </div>
     </section>
