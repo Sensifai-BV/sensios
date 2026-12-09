@@ -1,0 +1,472 @@
+/*
+ * Architecture flow diagram (landing page + docs).
+ * Mobile: zones stack top to bottom and the links run vertically.
+ * When the diagram itself is >= 960px wide: zones sit left to right and the links run horizontally.
+ * "fwd" always means towards the control plane (down on mobile, right on desktop).
+ */
+
+.arch {
+  --a-ink: var(--aui-ink);
+  --a-muted: var(--aui-ink-muted);
+  --a-card: var(--aui-surface);
+  --a-card-2: var(--aui-surface-subtle);
+  --a-border: var(--aui-border);
+  --a-accent: var(--aui-accent);
+  --a-accent-soft: var(--aui-accent-soft);
+  --a-accent-ink: var(--aui-accent-soft-ink);
+  --a-up: var(--aui-success);
+  --a-down: var(--aui-accent);
+  --a-wall: var(--aui-warning);
+  --a-wall-bg: var(--aui-warning-bg);
+  --a-bg: var(--aui-bg);
+  color: var(--a-ink);
+  margin: 0;
+  container: arch / inline-size;
+}
+
+.arch[data-dark="true"] {
+  --a-ink: #ffffff;
+  --a-muted: rgb(255 255 255 / 0.62);
+  --a-card: rgb(255 255 255 / 0.045);
+  --a-card-2: rgb(255 255 255 / 0.04);
+  --a-border: rgb(255 255 255 / 0.11);
+  --a-accent: #7cb0ff;
+  --a-accent-soft: rgb(20 99 243 / 0.24);
+  --a-accent-ink: #a9caff;
+  --a-up: #4ee08f;
+  --a-down: #7cb0ff;
+  --a-wall: #f6bd4a;
+  --a-wall-bg: rgb(246 189 74 / 0.09);
+  --a-bg: #040812;
+}
+
+.arch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+@container arch (min-width: 960px) {
+  .arch-grid {
+    grid-template-columns: minmax(0, 0.9fr) 124px minmax(0, 1.05fr) 184px minmax(0, 1.1fr);
+    align-items: stretch;
+  }
+}
+
+/* ---------------------------------------------------------------- zones */
+
+.arch-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--a-border);
+  border-radius: 18px;
+  background: var(--a-card);
+  padding: 18px;
+  min-width: 0;
+}
+
+.arch-zone-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.arch-zone-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--a-accent-soft);
+  color: var(--a-accent-ink);
+}
+
+.arch-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+
+.arch-title {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.arch-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+  margin-bottom: 6px;
+}
+
+.arch-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arch-row {
+  display: grid;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--a-card-2);
+  border: 1px solid var(--a-border);
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.arch-row small {
+  font-size: 12px;
+  color: var(--a-muted);
+}
+
+.arch-note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--a-muted);
+  margin: 0;
+  margin-top: auto;
+}
+
+/* Numbered gates inside the gateway: every one must pass before motion. */
+.arch-gates {
+  counter-reset: gate;
+}
+.arch-gates .arch-row {
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+}
+.arch-gates .arch-row::before {
+  counter-increment: gate;
+  content: counter(gate);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--a-accent-ink);
+  background: var(--a-accent-soft);
+  grid-row: span 2;
+}
+
+.arch-wal {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  border-radius: 10px;
+  border: 1px dashed var(--a-border);
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--a-muted);
+}
+
+/* Who can ask the control plane for motion. */
+.arch-actors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.arch-actor {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid var(--a-border);
+  background: var(--a-card-2);
+  padding: 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.arch-actor small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--a-muted);
+}
+
+/* Mission pipeline inside the control plane. */
+.arch-pipe {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.arch-pipe li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: 10px;
+  padding-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.arch-pipe li:last-child {
+  padding-bottom: 0;
+}
+.arch-pipe li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin: 4px 2px 0;
+  border-radius: 999px;
+  border: 2px solid var(--a-accent);
+  background: var(--a-card);
+  grid-row: span 2;
+  z-index: 1;
+}
+.arch-pipe li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 16px;
+  bottom: 0;
+  width: 2px;
+  background: var(--a-border);
+}
+.arch-pipe small {
+  font-size: 12px;
+  color: var(--a-muted);
+}
+
+/* ---------------------------------------------------------------- links */
+
+.arch-link {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.arch-lanes {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 28px;
+}
+
+.arch-lane {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.arch-line {
+  position: relative;
+  width: 2px;
+  height: 56px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.9;
+}
+.arch-lane[data-tone="up"] {
+  color: var(--a-up);
+}
+.arch-lane[data-tone="down"] {
+  color: var(--a-down);
+}
+.arch-lane[data-tone="local"] {
+  color: var(--a-muted);
+}
+
+/* Arrowheads: fwd points down (mobile) / right (desktop); back the opposite way. */
+.arch-line::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border: 6px solid transparent;
+  transform: translateX(-50%);
+}
+.arch-lane[data-dir="fwd"] .arch-line::after {
+  bottom: -9px;
+  border-top-color: currentColor;
+  border-bottom-width: 0;
+}
+.arch-lane[data-dir="back"] .arch-line::after {
+  top: -9px;
+  border-bottom-color: currentColor;
+  border-top-width: 0;
+}
+
+.arch-lane-text {
+  max-width: 13ch;
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--a-ink);
+}
+.arch-lane-text small {
+  display: block;
+  font-weight: 500;
+  color: var(--a-muted);
+}
+
+.arch-dot {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+.arch-lane[data-dir="fwd"] .arch-dot {
+  animation: arch-fwd-v 2.4s linear infinite;
+}
+.arch-lane[data-dir="back"] .arch-dot {
+  animation: arch-back-v 2.4s linear infinite;
+  animation-delay: 1.2s;
+}
+
+@keyframes arch-fwd-v {
+  from { top: 0; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { top: calc(100% - 7px); opacity: 0; }
+}
+@keyframes arch-back-v {
+  from { top: calc(100% - 7px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { top: 0; opacity: 0; }
+}
+
+.arch-link-caption {
+  max-width: 34ch;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--a-muted);
+}
+.arch-link-caption code {
+  font-size: 11px;
+  color: var(--a-ink);
+}
+
+/* The site firewall: inbound closed. */
+.arch-wall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--a-wall) 45%, transparent);
+  background: var(--a-wall-bg);
+  color: var(--a-wall);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+@container arch (min-width: 960px) {
+  .arch-link {
+    align-content: center;
+    padding: 0 18px;
+  }
+  .arch-lanes {
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+  }
+  .arch-lane {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .arch-line {
+    width: 100%;
+    height: 2px;
+  }
+  .arch-lane-text {
+    max-width: none;
+    text-align: center;
+  }
+  .arch-link[data-wall="true"] .arch-lane-text,
+  .arch-link[data-wall="true"] .arch-link-caption {
+    align-self: center;
+    background: var(--a-bg);
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .arch-link[data-wall="true"] .arch-wall {
+    background: color-mix(in srgb, var(--a-wall) 12%, var(--a-bg));
+  }
+  .arch-lane[data-dir="fwd"] .arch-line::after {
+    left: auto;
+    right: -9px;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 6px solid transparent;
+    border-left-color: currentColor;
+    border-right-width: 0;
+  }
+  .arch-lane[data-dir="back"] .arch-line::after {
+    left: -9px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 6px solid transparent;
+    border-right-color: currentColor;
+    border-left-width: 0;
+  }
+  .arch-dot {
+    top: 50%;
+    left: 0;
+    margin: -3.5px 0 0;
+  }
+  .arch-lane[data-dir="fwd"] .arch-dot {
+    animation-name: arch-fwd-h;
+  }
+  .arch-lane[data-dir="back"] .arch-dot {
+    animation-name: arch-back-h;
+  }
+  /* The firewall is drawn as a vertical dashed boundary through the link. */
+  .arch-link[data-wall="true"]::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 50%;
+    border-left: 2px dashed color-mix(in srgb, var(--a-wall) 55%, transparent);
+  }
+  .arch-link[data-wall="true"] > * {
+    position: relative;
+  }
+}
+
+@keyframes arch-fwd-h {
+  from { left: 0; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { left: calc(100% - 7px); opacity: 0; }
+}
+@keyframes arch-back-h {
+  from { left: calc(100% - 7px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { left: 0; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-dot {
+    display: none;
+  }
+}

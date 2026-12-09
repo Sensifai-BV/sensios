@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowRight, Bot, Cloud, Cpu, Lock } from "lucide-react";
+import { ArrowRight, Bot, Cloud, Cpu, Database, ShieldCheck, Sparkles, Terminal, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MissionState } from "../lib/api";
+import "../styles/architecture.css";
 
 /* ------------------------------------------------------------------ */
 /* Mission lifecycle (mirrors packages/contracts fsm.py)               */
@@ -153,122 +154,178 @@ export function MissionProgress({ state }: { state: MissionState }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Architecture: three zones                                           */
+/* Architecture: three zones and the one outbound link between them    */
+/* Mirrors services/edge_gateway (EdgeGatewayAgent.sync_once and       */
+/* execute_local_step): the gateway POSTs /v1/edge/sync over mTLS,     */
+/* events ride up in the request, commands come back in the reply,     */
+/* and four gates run on site before any step reaches a robot.         */
 /* ------------------------------------------------------------------ */
 
-function ZoneCard({
-  zone,
-  title,
-  icon,
-  items,
-  footer,
-  dark,
-}: {
-  zone: string;
-  title: string;
-  icon: ReactNode;
-  items: string[];
-  footer: string;
-  dark?: boolean;
-}) {
+type LaneProps = { dir: "fwd" | "back"; tone: "up" | "down" | "local"; title: string; detail?: string };
+
+function Lane({ dir, tone, title, detail }: LaneProps) {
   return (
-    <div
-      className={`flex h-full flex-col rounded-[var(--aui-radius)] border p-4 ${
-        dark ? "border-white/10 bg-white/[0.04] text-white" : "border-line bg-surface"
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] ${
-            dark ? "bg-[#1463f3]/25 text-[#8bb8ff]" : "bg-accent-soft text-accent-soft-ink"
-          }`}
-        >
-          {icon}
-        </span>
-        <div>
-          <div className={`text-[11px] font-medium tracking-wide uppercase ${dark ? "text-white/50" : "text-faint"}`}>
-            {zone}
-          </div>
-          <div className="text-sm font-semibold">{title}</div>
-        </div>
-      </div>
-      <ul className="mt-3 flex-1 space-y-1.5">
-        {items.map((it) => (
-          <li
-            key={it}
-            className={`rounded-[6px] border px-2.5 py-1.5 text-xs ${
-              dark ? "border-white/10 bg-white/[0.03] text-white/85" : "border-line bg-subtle text-ink"
-            }`}
-          >
-            {it}
-          </li>
-        ))}
-      </ul>
-      <p className={`mt-3 text-xs ${dark ? "text-white/55" : "text-muted"}`}>{footer}</p>
+    <div className="arch-lane" data-dir={dir} data-tone={tone}>
+      <span className="arch-line" aria-hidden="true">
+        <i className="arch-dot" />
+      </span>
+      <span className="arch-lane-text">
+        {title}
+        {detail ? <small>{detail}</small> : null}
+      </span>
     </div>
   );
 }
 
-function Connector({ label, dark, oneWay }: { label: string; dark?: boolean; oneWay?: boolean }) {
+function Zone({
+  kicker,
+  title,
+  icon,
+  children,
+}: {
+  kicker: string;
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-center py-1 lg:px-1 lg:py-0">
-      <div className={`flex flex-col items-center gap-1 text-center ${dark ? "text-white/60" : "text-muted"}`}>
-        <ArrowRight className="hidden h-5 w-5 lg:block" aria-hidden="true" />
-        <ArrowDown className="h-5 w-5 lg:hidden" aria-hidden="true" />
-        <span className="max-w-[110px] text-[10px] leading-tight font-medium">
-          {oneWay && <Lock className="mr-0.5 inline h-3 w-3 align-[-2px]" aria-hidden="true" />}
-          {label}
+    <section className="arch-zone" aria-label={`${kicker}: ${title}`}>
+      <div className="arch-zone-head">
+        <span className="arch-zone-icon" aria-hidden="true">
+          {icon}
         </span>
+        <div>
+          <div className="arch-kicker">{kicker}</div>
+          <div className="arch-title">{title}</div>
+        </div>
       </div>
-    </div>
+      {children}
+    </section>
   );
 }
 
 export function ArchitectureDiagram({ dark = false }: { dark?: boolean }) {
   return (
-    <figure aria-label="SensiOS RobotOps architecture: robots, edge gateway, control plane">
-      <div className="grid items-stretch gap-2 lg:grid-cols-[1fr_auto_1fr_auto_1fr]">
-        <ZoneCard
-          dark={dark}
-          zone="Zone 1 · On the robot"
-          title="Robots & adapters"
-          icon={<Bot className="h-4 w-4" aria-hidden="true" />}
-          items={[
-            "ROS 2 Lyrical / Jazzy (Humble compatible)",
-            "ROS 1 Noetic in an isolated container",
-            "VDA 5050 · ISO 21423 · Open-RMF bridges",
-            "Active health pings, not topic presence",
-          ]}
-          footer="Adapters translate each robot into one canonical model."
-        />
-        <Connector dark={dark} label="Local network" />
-        <ZoneCard
-          dark={dark}
-          zone="Zone 2 · On the site"
-          title="Edge gateway"
-          icon={<Cpu className="h-4 w-4" aria-hidden="true" />}
-          items={[
-            "Outbound-only TLS 1.3 mTLS (SPIFFE IDs)",
-            "Crash-safe local queue (SQLite WAL)",
-            "Keeps buffering while offline, replays later",
-            "Lease fencing tokens per robot",
-          ]}
-          footer="No inbound ports are opened in the factory firewall."
-        />
-        <Connector dark={dark} label="Outbound only" oneWay />
-        <ZoneCard
-          dark={dark}
-          zone="Zone 3 · Cloud or self-hosted"
-          title="Control plane"
-          icon={<Cloud className="h-4 w-4" aria-hidden="true" />}
-          items={[
-            "Mission engine & human approvals",
-            "Policy decisions + hash-chained audit log",
-            "MCAP telemetry archive & simulation",
-            "Governed MCP gateway for AI agents",
-          ]}
-          footer="PostgreSQL row-level security keeps every organization isolated."
-        />
+    <figure className="arch" data-dark={dark} aria-label="SensiOS RobotOps architecture: robots, site gateway and control plane">
+      <div className="arch-grid">
+        <Zone kicker="Zone 1 · Robots" title="Robots & adapters" icon={<Bot className="h-4 w-4" />}>
+          <div>
+            <div className="arch-label">Speaks to</div>
+            <ul className="arch-rows">
+              <li className="arch-row">
+                ROS 2 Lyrical &amp; Jazzy
+                <small>Humble compatible</small>
+              </li>
+              <li className="arch-row">
+                ROS 1 Noetic
+                <small>In its own isolated container</small>
+              </li>
+              <li className="arch-row">
+                VDA 5050 · ISO 21423 · Open-RMF
+                <small>Fleet interoperability bridges</small>
+              </li>
+            </ul>
+          </div>
+          <p className="arch-note">
+            One adapter per robot type turns every robot into the same canonical model. Safety controllers and E-stops stay
+            where they are.
+          </p>
+        </Zone>
+
+        <div className="arch-link">
+          <div className="arch-lanes">
+            <Lane dir="back" tone="local" title="Steps" detail="local HTTP" />
+            <Lane dir="fwd" tone="local" title="Health & results" detail="live probes" />
+          </div>
+          <div className="arch-link-caption">Local network only</div>
+        </div>
+
+        <Zone kicker="Zone 2 · On site" title="Site gateway" icon={<Cpu className="h-4 w-4" />}>
+          <div>
+            <div className="arch-label">Before anything moves</div>
+            <ol className="arch-rows arch-gates">
+              <li className="arch-row">
+                Tenant &amp; site match
+                <small>Commands for another site are refused</small>
+              </li>
+              <li className="arch-row">
+                Lease fencing token
+                <small>A stale holder can never drive the robot</small>
+              </li>
+              <li className="arch-row">
+                Live health probe
+                <small>The robot answers now, with no E-stop asserted</small>
+              </li>
+              <li className="arch-row">
+                Operating envelope
+                <small>Speed, turn rate and allowed zones</small>
+              </li>
+            </ol>
+          </div>
+          <div className="arch-wal">
+            <Database className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Link down? Every result is written to a crash-safe local log and replayed in order when it returns.</span>
+          </div>
+        </Zone>
+
+        <div className="arch-link" data-wall="true">
+          <span className="arch-wall">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Site firewall · no inbound ports
+          </span>
+          <div className="arch-lanes">
+            <Lane dir="fwd" tone="up" title="Events & results" detail="sent by the gateway" />
+            <Lane dir="back" tone="down" title="Approved commands" detail="returned in the reply" />
+          </div>
+          <div className="arch-link-caption">
+            The gateway opens every connection: <code>mTLS</code>, outbound only
+          </div>
+        </div>
+
+        <Zone kicker="Zone 3 · Cloud or your servers" title="Control plane" icon={<Cloud className="h-4 w-4" />}>
+          <div>
+            <div className="arch-label">Who can ask</div>
+            <div className="arch-actors">
+              <span className="arch-actor">
+                <Users className="h-4 w-4" aria-hidden="true" />
+                Operators
+                <small>Console</small>
+              </span>
+              <span className="arch-actor">
+                <Terminal className="h-4 w-4" aria-hidden="true" />
+                Scripts
+                <small>API</small>
+              </span>
+              <span className="arch-actor">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                AI agents
+                <small>MCP · propose only</small>
+              </span>
+            </div>
+          </div>
+          <div>
+            <div className="arch-label">Every mission</div>
+            <ol className="arch-pipe">
+              <li>
+                Validated
+                <small>Policy, envelope and robot health</small>
+              </li>
+              <li>
+                Approved by a person
+                <small>When the risk class requires it</small>
+              </li>
+              <li>
+                Queued with a lease
+                <small>One mission per robot at a time</small>
+              </li>
+              <li>
+                Recorded
+                <small>Hash-chained audit log you can verify</small>
+              </li>
+            </ol>
+          </div>
+          <p className="arch-note">PostgreSQL row-level security keeps every organization isolated.</p>
+        </Zone>
       </div>
     </figure>
   );
