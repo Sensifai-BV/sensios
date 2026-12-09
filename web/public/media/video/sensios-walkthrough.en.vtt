@@ -1,0 +1,238 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:03.248
+This is a walkthrough of SensiOS RobotOps:
+
+00:00:03.248 --> 00:00:05.896
+how a robot is connected, how a mission is
+
+00:00:05.896 --> 00:00:08.608
+checked and approved, and how every step is
+
+00:00:08.608 --> 00:00:09.325
+recorded.
+
+00:00:10.075 --> 00:00:12.729
+Everything in SensiOS lives in an
+
+00:00:12.729 --> 00:00:15.775
+organization, split into workspaces.
+
+00:00:16.525 --> 00:00:19.053
+Simulation and production are separate
+
+00:00:19.053 --> 00:00:22.113
+workspaces, colour-coded on every screen, so a
+
+00:00:22.113 --> 00:00:24.525
+test can never drive a real robot.
+
+00:00:25.275 --> 00:00:28.100
+Each workspace has sites, and each site shows
+
+00:00:28.100 --> 00:00:30.950
+how many of its robots are ready right now.
+
+00:00:31.700 --> 00:00:33.692
+The overview answers one question:
+
+00:00:33.692 --> 00:00:36.387
+what needs you. Robots ready, missions waiting
+
+00:00:36.387 --> 00:00:38.906
+for approval, missions locked, and missions
+
+00:00:38.906 --> 00:00:39.525
+running.
+
+00:00:40.275 --> 00:00:43.033
+Anything that needs a person is listed here,
+
+00:00:43.033 --> 00:00:44.875
+with a link straight to it.
+
+00:00:45.625 --> 00:00:48.519
+Fleet health shows each robot's last health
+
+00:00:48.519 --> 00:00:51.025
+check, so a stale robot stands out.
+
+00:00:51.775 --> 00:00:54.921
+The emergency stop is on every page, and it is
+
+00:00:54.921 --> 00:00:57.875
+never rate-limited or blocked by billing.
+
+00:00:58.625 --> 00:01:01.936
+Robots from different stacks share one model:
+
+00:01:01.936 --> 00:01:05.248
+ROS 2, ROS 1 Noetic in its own container, and
+
+00:01:05.248 --> 00:01:06.575
+VDA 5050 fleets.
+
+00:01:07.325 --> 00:01:09.883
+A robot counts as available only after an
+
+00:01:09.883 --> 00:01:11.568
+active health check passes.
+
+00:01:11.568 --> 00:01:14.438
+This one has gone stale, so it is blocked from
+
+00:01:14.438 --> 00:01:15.025
+motion.
+
+00:01:15.775 --> 00:01:18.586
+From here you can probe a robot's health, or
+
+00:01:18.586 --> 00:01:21.142
+trigger an emergency stop for that robot
+
+00:01:21.142 --> 00:01:21.675
+alone.
+
+00:01:22.425 --> 00:01:25.183
+A mission names a robot, a speed and a risk
+
+00:01:25.183 --> 00:01:27.942
+class. Every request is checked against the
+
+00:01:27.942 --> 00:01:30.850
+robot's operating envelope and your policy.
+
+00:01:31.600 --> 00:01:34.072
+Every mission follows the same path:
+
+00:01:34.072 --> 00:01:36.900
+validate, approve, then run and verify.
+
+00:01:37.650 --> 00:01:40.241
+A high-risk mission stops at approval,
+
+00:01:40.241 --> 00:01:43.050
+carrying a digest of its exact payload.
+
+00:01:43.800 --> 00:01:46.696
+A reviewer sees who asked, for which robot and
+
+00:01:46.696 --> 00:01:49.050
+site, and when the request expires.
+
+00:01:49.800 --> 00:01:52.793
+They approve a SHA-256 digest of the exact
+
+00:01:52.793 --> 00:01:55.501
+command. Change one parameter, and the
+
+00:01:55.501 --> 00:01:57.575
+approval no longer matches.
+
+00:01:58.325 --> 00:02:01.768
+Approve or reject. Each approval can be used
+
+00:02:01.768 --> 00:02:02.700
+only once.
+
+00:02:03.450 --> 00:02:06.093
+Each run is recorded as an MCAP file,
+
+00:02:06.093 --> 00:02:09.100
+checksummed and stored per organization.
+
+00:02:09.850 --> 00:02:12.658
+Any recording can be decoded right in the
+
+00:02:12.658 --> 00:02:14.725
+browser, message by message.
+
+00:02:15.475 --> 00:02:18.648
+Before anything moves, you can drive the robot
+
+00:02:18.648 --> 00:02:21.350
+model to a target pose in simulation.
+
+00:02:22.100 --> 00:02:25.111
+Model weights are checked before deployment.
+
+00:02:25.111 --> 00:02:27.725
+Only safetensors files are accepted.
+
+00:02:28.475 --> 00:02:31.758
+Every simulation run is kept, with its final
+
+00:02:31.758 --> 00:02:33.400
+pose and its result.
+
+00:02:34.150 --> 00:02:37.062
+AI agents reach the fleet through a governed
+
+00:02:37.062 --> 00:02:39.842
+MCP server. They can propose missions, but
+
+00:02:39.842 --> 00:02:41.250
+never approve them.
+
+00:02:42.000 --> 00:02:45.063
+Each agent acts for a named person, within one
+
+00:02:45.063 --> 00:02:48.126
+workspace, a set of skills, and a maximum risk
+
+00:02:48.126 --> 00:02:48.675
+level.
+
+00:02:49.425 --> 00:02:52.625
+Any agent can be revoked instantly.
+
+00:02:53.375 --> 00:02:56.201
+Every policy decision is chained to the one
+
+00:02:56.201 --> 00:02:59.375
+before it. One click verifies the whole chain.
+
+00:03:00.125 --> 00:03:03.146
+Each entry shows the decision, the robot, the
+
+00:03:03.146 --> 00:03:04.975
+risk class, and its hash.
+
+00:03:05.725 --> 00:03:08.746
+On each site, one edge gateway connects the
+
+00:03:08.746 --> 00:03:11.978
+robots. It only dials out, over mutual TLS, so
+
+00:03:11.978 --> 00:03:14.025
+no firewall port is opened.
+
+00:03:14.775 --> 00:03:17.944
+Use it hosted by Sensifai, or run it on your
+
+00:03:17.944 --> 00:03:20.975
+own servers with Docker Compose or Helm.
+
+00:03:21.725 --> 00:03:24.266
+The Enterprise edition adds four-eyes
+
+00:03:24.266 --> 00:03:27.025
+approval, SCIM, and offline licensing.
+
+00:03:27.775 --> 00:03:31.000
+Whatever the plan, safety actions are never
+
+00:03:31.000 --> 00:03:31.750
+limited.
+
+00:03:32.500 --> 00:03:35.830
+Sites without internet access install a signed
+
+00:03:35.830 --> 00:03:37.500
+licence file instead.
+
+00:03:38.250 --> 00:03:41.154
+Start in a simulation workspace, and connect
+
+00:03:41.154 --> 00:03:43.350
+real robots when you are ready.

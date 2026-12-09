@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { ArchitectureDiagram, MissionLifecycleDiagram } from "../components/Diagrams";
 import { MarketingFooter, MarketingHeader } from "../components/MarketingChrome";
+import { ProductVideo } from "../components/ProductVideo";
 import type { Theme } from "../lib/theme";
 
 const SECTIONS: { id: string; title: string; group: string }[] = [
@@ -155,6 +156,12 @@ export function DocsPage({ theme, onToggleTheme }: { theme: Theme; onToggleTheme
             connecting your first robot to proving what it did.
           </p>
           <p className="mt-3 text-xs text-faint">Applies to release 1.0.0-rc.1 · Community and Enterprise editions</p>
+          <div className="mt-10">
+            <h2 className="mb-3 text-[13px] font-semibold text-ink">
+              Video walkthrough <span className="font-normal text-faint">· 3:45, narrated, captions available</span>
+            </h2>
+            <ProductVideo name="sensios-walkthrough" title="SensiOS RobotOps walkthrough" chapters />
+          </div>
         </div>
       </div>
 

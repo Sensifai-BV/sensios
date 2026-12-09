@@ -1,0 +1,57 @@
+{
+  "duration": 224.8,
+  "chapters": [
+    {
+      "title": "Introduction",
+      "start": 0.0
+    },
+    {
+      "title": "Sites & workspaces",
+      "start": 9.82
+    },
+    {
+      "title": "Overview",
+      "start": 31.45
+    },
+    {
+      "title": "Robots",
+      "start": 58.38
+    },
+    {
+      "title": "Missions",
+      "start": 82.18
+    },
+    {
+      "title": "Approvals",
+      "start": 103.55
+    },
+    {
+      "title": "Telemetry",
+      "start": 123.2
+    },
+    {
+      "title": "Simulation",
+      "start": 135.23
+    },
+    {
+      "title": "AI agents",
+      "start": 153.9
+    },
+    {
+      "title": "Audit log",
+      "start": 173.13
+    },
+    {
+      "title": "Edge gateways",
+      "start": 185.48
+    },
+    {
+      "title": "Editions",
+      "start": 201.48
+    },
+    {
+      "title": "Get started",
+      "start": 218.0
+    }
+  ]
+}

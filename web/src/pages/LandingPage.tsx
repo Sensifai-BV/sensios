@@ -27,6 +27,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { ArchitectureFlow } from "../components/ArchitectureFlow";
+import { ProductVideo } from "../components/ProductVideo";
 import { MarketingFooter, MarketingHeader } from "../components/MarketingChrome";
 import { BrandMark } from "../components/Brand";
 import { Accordion } from "../components/ui/primitives";
@@ -941,6 +942,34 @@ function FinalCta() {
   );
 }
 
+/* ---------------------------------------------------------------------------------------- video */
+
+function Watch() {
+  return (
+    <section id="watch" className="lp-section scroll-mt-4 bg-bg" aria-labelledby="watch-title">
+      <div className="lp-wrap grid grid-cols-[minmax(0,1fr)] gap-10">
+        <SectionHead
+          id="watch-title"
+          eyebrow="In 45 seconds"
+          title="See it in the real console."
+          lead={
+            <>
+              A short tour of the product, narrated. For the full walkthrough, chapter by chapter, see{" "}
+              <Link to="/docs" className="text-accent underline-offset-4 hover:underline">
+                How it works
+              </Link>
+              .
+            </>
+          }
+        />
+        <Reveal>
+          <ProductVideo name="sensios-overview" title="SensiOS RobotOps in 45 seconds" className="mx-auto w-full max-w-5xl" />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------------------------------- page */
 
 export function LandingPage({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
@@ -955,6 +984,7 @@ export function LandingPage({ theme, onToggleTheme }: { theme: Theme; onToggleTh
       <Hero theme={theme} onToggleTheme={onToggleTheme} />
       <main id="main-content">
         <TheFloor />
+        <Watch />
         <HowItWorks />
         <Architecture />
         <Rules />
