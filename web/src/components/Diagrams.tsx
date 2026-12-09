@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Cloud, Cpu, Database, ShieldCheck, Sparkles, Terminal, Users } from "lucide-react";
+import { ArrowRight, Bot, Cloud, Cpu } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MissionState } from "../lib/api";
 import "../styles/architecture.css";
@@ -161,46 +161,30 @@ export function MissionProgress({ state }: { state: MissionState }) {
 /* and four gates run on site before any step reaches a robot.         */
 /* ------------------------------------------------------------------ */
 
-type LaneProps = { dir: "fwd" | "back"; tone: "up" | "down" | "local"; title: string; detail?: string };
+type LaneProps = { dir: "fwd" | "back" | "both"; tone: "up" | "down" | "local"; label: string };
 
-function Lane({ dir, tone, title, detail }: LaneProps) {
+function Lane({ dir, tone, label }: LaneProps) {
   return (
     <div className="arch-lane" data-dir={dir} data-tone={tone}>
       <span className="arch-line" aria-hidden="true">
-        <i className="arch-dot" />
+        {dir === "both" ? null : <i className="arch-dot" />}
       </span>
-      <span className="arch-lane-text">
-        {title}
-        {detail ? <small>{detail}</small> : null}
-      </span>
+      <span className="arch-lane-label">{label}</span>
     </div>
   );
 }
 
-function Zone({
-  kicker,
-  title,
-  icon,
-  children,
-}: {
-  kicker: string;
-  title: string;
-  icon: ReactNode;
-  children: ReactNode;
-}) {
+function Node({ className, kicker, title, icon }: { className: string; kicker: string; title: string; icon: ReactNode }) {
   return (
-    <section className="arch-zone" aria-label={`${kicker}: ${title}`}>
-      <div className="arch-zone-head">
-        <span className="arch-zone-icon" aria-hidden="true">
-          {icon}
-        </span>
-        <div>
-          <div className="arch-kicker">{kicker}</div>
-          <div className="arch-title">{title}</div>
-        </div>
+    <div className={`arch-node ${className}`}>
+      <span className="arch-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <div>
+        <div className="arch-kicker">{kicker}</div>
+        <div className="arch-title">{title}</div>
       </div>
-      {children}
-    </section>
+    </div>
   );
 }
 
@@ -208,124 +192,48 @@ export function ArchitectureDiagram({ dark = false }: { dark?: boolean }) {
   return (
     <figure className="arch" data-dark={dark} aria-label="SensiOS RobotOps architecture: robots, site gateway and control plane">
       <div className="arch-grid">
-        <Zone kicker="Zone 1 · Robots" title="Robots & adapters" icon={<Bot className="h-4 w-4" />}>
-          <div>
-            <div className="arch-label">Speaks to</div>
-            <ul className="arch-rows">
-              <li className="arch-row">
-                ROS 2 Lyrical &amp; Jazzy
-                <small>Humble compatible</small>
-              </li>
-              <li className="arch-row">
-                ROS 1 Noetic
-                <small>In its own isolated container</small>
-              </li>
-              <li className="arch-row">
-                VDA 5050 · ISO 21423 · Open-RMF
-                <small>Fleet interoperability bridges</small>
-              </li>
-            </ul>
-          </div>
-          <p className="arch-note">
-            One adapter per robot type turns every robot into the same canonical model. Safety controllers and E-stops stay
-            where they are.
-          </p>
-        </Zone>
-
-        <div className="arch-link">
-          <div className="arch-lanes">
-            <Lane dir="back" tone="local" title="Steps" detail="local HTTP" />
-            <Lane dir="fwd" tone="local" title="Health & results" detail="live probes" />
-          </div>
-          <div className="arch-link-caption">Local network only</div>
+        <Node className="arch-n1" kicker="Zone 1" title="Robots" icon={<Bot className="h-[18px] w-[18px]" />} />
+        <div className="arch-details arch-d1">
+          <p className="arch-lead">One adapter per robot type. Your safety controllers and E-stops stay in charge.</p>
+          <ul className="arch-list">
+            <li>ROS 2 Lyrical &amp; Jazzy</li>
+            <li>ROS 1 Noetic, isolated</li>
+            <li>VDA 5050, ISO 21423, Open-RMF</li>
+          </ul>
         </div>
 
-        <Zone kicker="Zone 2 · On site" title="Site gateway" icon={<Cpu className="h-4 w-4" />}>
-          <div>
-            <div className="arch-label">Before anything moves</div>
-            <ol className="arch-rows arch-gates">
-              <li className="arch-row">
-                Tenant &amp; site match
-                <small>Commands for another site are refused</small>
-              </li>
-              <li className="arch-row">
-                Lease fencing token
-                <small>A stale holder can never drive the robot</small>
-              </li>
-              <li className="arch-row">
-                Live health probe
-                <small>The robot answers now, with no E-stop asserted</small>
-              </li>
-              <li className="arch-row">
-                Operating envelope
-                <small>Speed, turn rate and allowed zones</small>
-              </li>
-            </ol>
-          </div>
-          <div className="arch-wal">
-            <Database className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Link down? Every result is written to a crash-safe local log and replayed in order when it returns.</span>
-          </div>
-        </Zone>
-
-        <div className="arch-link" data-wall="true">
-          <span className="arch-wall">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Site firewall · no inbound ports
-          </span>
-          <div className="arch-lanes">
-            <Lane dir="fwd" tone="up" title="Events & results" detail="sent by the gateway" />
-            <Lane dir="back" tone="down" title="Approved commands" detail="returned in the reply" />
-          </div>
-          <div className="arch-link-caption">
-            The gateway opens every connection: <code>mTLS</code>, outbound only
-          </div>
+        <div className="arch-link arch-l1">
+          <Lane dir="both" tone="local" label="Local network" />
         </div>
 
-        <Zone kicker="Zone 3 · Cloud or your servers" title="Control plane" icon={<Cloud className="h-4 w-4" />}>
-          <div>
-            <div className="arch-label">Who can ask</div>
-            <div className="arch-actors">
-              <span className="arch-actor">
-                <Users className="h-4 w-4" aria-hidden="true" />
-                Operators
-                <small>Console</small>
-              </span>
-              <span className="arch-actor">
-                <Terminal className="h-4 w-4" aria-hidden="true" />
-                Scripts
-                <small>API</small>
-              </span>
-              <span className="arch-actor">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                AI agents
-                <small>MCP · propose only</small>
-              </span>
-            </div>
-          </div>
-          <div>
-            <div className="arch-label">Every mission</div>
-            <ol className="arch-pipe">
-              <li>
-                Validated
-                <small>Policy, envelope and robot health</small>
-              </li>
-              <li>
-                Approved by a person
-                <small>When the risk class requires it</small>
-              </li>
-              <li>
-                Queued with a lease
-                <small>One mission per robot at a time</small>
-              </li>
-              <li>
-                Recorded
-                <small>Hash-chained audit log you can verify</small>
-              </li>
-            </ol>
-          </div>
-          <p className="arch-note">PostgreSQL row-level security keeps every organization isolated.</p>
-        </Zone>
+        <Node className="arch-n2" kicker="Zone 2" title="Site gateway" icon={<Cpu className="h-[18px] w-[18px]" />} />
+        <div className="arch-details arch-d2">
+          <p className="arch-lead">Checks every step on site before a robot moves.</p>
+          <ul className="arch-list">
+            <li>Right tenant and site</li>
+            <li>Valid lease fencing token</li>
+            <li>Robot healthy, no E-stop</li>
+            <li>Within speed and zone limits</li>
+          </ul>
+          <p className="arch-lead">Offline, it logs locally and replays later.</p>
+        </div>
+
+        <div className="arch-link arch-l2" data-wall="true">
+          <Lane dir="fwd" tone="up" label="Events and results" />
+          <Lane dir="back" tone="down" label="Approved commands" />
+          <span className="arch-wall">Firewall · outbound only</span>
+        </div>
+
+        <Node className="arch-n3" kicker="Zone 3" title="Control plane" icon={<Cloud className="h-[18px] w-[18px]" />} />
+        <div className="arch-details arch-d3">
+          <p className="arch-lead">In the cloud or on your servers. Operators, scripts and AI agents ask here.</p>
+          <ul className="arch-list">
+            <li>Validated against policy</li>
+            <li>Approved by a person when risky</li>
+            <li>One mission per robot at a time</li>
+            <li>Recorded in a verifiable audit log</li>
+          </ul>
+        </div>
       </div>
     </figure>
   );
