@@ -26,7 +26,7 @@ import {
   SkipForward,
   Workflow,
 } from "lucide-react";
-import { ArchitectureDiagram } from "../components/Diagrams";
+import { ArchitectureFlow } from "../components/ArchitectureFlow";
 import { MarketingFooter, MarketingHeader } from "../components/MarketingChrome";
 import { BrandMark } from "../components/Brand";
 import { Accordion } from "../components/ui/primitives";
@@ -684,7 +684,7 @@ function Architecture() {
           lead="Robots stay on the local network. The site gateway only ever dials out, so no inbound port opens in the factory firewall. The control plane runs on your servers or is hosted by Sensifai."
         />
         <Reveal>
-          <ArchitectureDiagram dark />
+          <ArchitectureFlow />
         </Reveal>
       </div>
     </section>

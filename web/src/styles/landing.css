@@ -251,3 +251,15 @@
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------------------ architecture flow */
+.arch-fade {
+  animation: arch-fade 0.3s ease;
+}
+@keyframes arch-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-fade { animation: none; }
+}
