@@ -1,7 +1,7 @@
 # Security Policy & Vulnerability Disclosure
 
 ## Reporting a Vulnerability
-- **Security Contact:** `security@sensifai.com`
+- **Security Contact:** `info@sensifai.com`
 - Do **not** open public GitHub issues for suspected security, authentication, tenant-isolation, or physical-safety bypass vulnerabilities.
 
 ## Coordinated Disclosure & EU CRA Timelines
