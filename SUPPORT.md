@@ -3,7 +3,7 @@
 ## SensiOS Community Core
 - **Issues & Bugs:** Open a structured issue via `.github/ISSUE_TEMPLATE/` in `Sensifai-BV/sensios` once repository access/visibility is active for your organization.
 - **Documentation & Troubleshooting:** See [docs/operations/troubleshooting.md](docs/operations/troubleshooting.md) and [docs/README.md](docs/README.md).
-- **Security Vulnerabilities:** Email `security@sensifai.com` (never disclose publicly; see [SECURITY.md](SECURITY.md)).
+- **Security Vulnerabilities:** Email `info@sensifai.com` (never disclose publicly; see [SECURITY.md](SECURITY.md)).
 - **General / Governance Inquiries:** https://sensifai.com/en/contact
 
 ## SensiOS Enterprise Support
